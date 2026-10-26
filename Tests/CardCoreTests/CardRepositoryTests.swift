@@ -69,7 +69,7 @@ final class CardRepositoryTests: XCTestCase {
     }
 
     func testSearchEmptyQueryReturnsAll() async throws {
-        let repo = InMemoryCardRepository(seed: TestSupport.card())
+        let repo = InMemoryCardRepository(seed: [TestSupport.card()])
         let all = try await repo.search(query: "  ")
         XCTAssertEqual(all.count, 1)
     }
