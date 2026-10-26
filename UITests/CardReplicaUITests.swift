@@ -16,7 +16,7 @@ final class CardReplicaUITests: XCTestCase {
     @MainActor
     func testFirstLaunchShowsEmptyState() {
         let app = launch()
-        XCTAssertTrue(app.otherElements["holderEmptyState"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts.matching(identifier: "王建国").count, 0)
     }
 
@@ -37,7 +37,10 @@ final class CardReplicaUITests: XCTestCase {
     func testSeededCardAppearsInHolder() {
         let app = launch(seeded: true)
         XCTAssertTrue(app.staticTexts["王建国"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["华诚科技"].waitForExistence(timeout: 5))
+        let companyText = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "华诚科技")
+        ).firstMatch
+        XCTAssertTrue(companyText.waitForExistence(timeout: 5))
     }
 
     // T13 — Detail shows all saved fields.
@@ -65,7 +68,9 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(deleteButton.waitForExistence(timeout: 5))
         deleteButton.tap()
 
-        let confirm = app.buttons["删除"]
+        // The toolbar delete button also carries the label "删除"; scope to the
+        // confirmation dialog (action sheet on iPhone) to avoid ambiguity.
+        let confirm = app.sheets.buttons["删除"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()
 

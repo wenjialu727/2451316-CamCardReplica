@@ -43,3 +43,21 @@ jobs:
           UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)
           echo "Simulator UDID: $UDID"
           xcodebuild -project CardReplica.xcodeproj -scheme CardReplica -destination "platform=iOS Simulator,id=$UDID" test CODE_SIGNING_ALLOWED=NO
+
+      - name: Summarize UI test failures
+        if: failure()
+        run: |
+          XCR=$(find "$HOME/Library/Developer/Xcode/DerivedData" -name '*.xcresult' -type d | head -1)
+          echo "xcresult: $XCR"
+          if [ -n "$XCR" ]; then
+            xcrun xcresulttool get test-results summary --path "$XCR" 2>/dev/null || true
+            xcrun xcresulttool get test-results tests --path "$XCR" 2>/dev/null | head -200 || true
+          fi
+
+      - name: Upload UI test xcresult
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-xcresult
+          path: ${{ runner.temp }}/../Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
+          if-no-files-found: ignore
