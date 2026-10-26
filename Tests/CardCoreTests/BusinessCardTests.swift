@@ -26,7 +26,7 @@ final class BusinessCardTests: XCTestCase {
     }
 
     func testSummaryLineJoinsJobTitleAndCompany() {
-        let card = TestSupport.card(jobTitle: "技术总监", company: "华诚科技")
+        let card = TestSupport.card(company: "华诚科技", jobTitle: "技术总监")
         XCTAssertEqual(card.summaryLine, "技术总监 · 华诚科技")
     }
 
@@ -75,7 +75,7 @@ final class BusinessCardTests: XCTestCase {
     }
 
     func testMissingFieldsStayEmptyThroughCodable() throws {
-        let minimal = TestSupport.card(website: "", phone: "", address: "")
+        let minimal = TestSupport.card(phone: "", website: "", address: "")
         let data = try JSONEncoder().encode(minimal)
         let decoded = try JSONDecoder().decode(BusinessCard.self, from: data)
         XCTAssertEqual(decoded.website, "")

@@ -20,7 +20,8 @@ final class CardRepositoryTests: XCTestCase {
         let repo = InMemoryCardRepository(seed: [card])
         let found = try await repo.fetch(id: card.id)
         XCTAssertEqual(found, card)
-        XCTAssertNil(try await repo.fetch(id: UUID()))
+        let missing = try await repo.fetch(id: UUID())
+        XCTAssertNil(missing)
     }
 
     func testSaveReplacesExistingCardById() async throws {
@@ -38,7 +39,8 @@ final class CardRepositoryTests: XCTestCase {
         let card = TestSupport.card()
         let repo = InMemoryCardRepository(seed: [card])
         try await repo.delete(id: card.id)
-        XCTAssertTrue(try await repo.fetchAll().isEmpty)
+        let remaining = try await repo.fetchAll()
+        XCTAssertTrue(remaining.isEmpty)
     }
 
     func testDeleteUnknownThrowsNotFound() async {
@@ -68,7 +70,8 @@ final class CardRepositoryTests: XCTestCase {
 
     func testSearchEmptyQueryReturnsAll() async throws {
         let repo = InMemoryCardRepository(seed: TestSupport.card())
-        XCTAssertEqual(try await repo.search(query: "  ").count, 1)
+        let all = try await repo.search(query: "  ")
+        XCTAssertEqual(all.count, 1)
     }
 
     // MARK: - Tags
@@ -87,12 +90,14 @@ final class CardRepositoryTests: XCTestCase {
 
     func testCardsTaggedIsCaseInsensitive() async throws {
         let repo = InMemoryCardRepository(seed: [TestSupport.card(tags: ["Customer"])])
-        XCTAssertEqual(try await repo.cards(taggedWith: "customer").count, 1)
+        let customers = try await repo.cards(taggedWith: "customer")
+        XCTAssertEqual(customers.count, 1)
     }
 
     func testCardsTaggedWithEmptyReturnsAll() async throws {
         let repo = InMemoryCardRepository(seed: [TestSupport.card()])
-        XCTAssertEqual(try await repo.cards(taggedWith: "  ").count, 1)
+        let all = try await repo.cards(taggedWith: "  ")
+        XCTAssertEqual(all.count, 1)
     }
 
     // MARK: - Concurrency
@@ -107,6 +112,7 @@ final class CardRepositoryTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(try await repo.fetchAll().count, count)
+        let all = try await repo.fetchAll()
+        XCTAssertEqual(all.count, count)
     }
 }

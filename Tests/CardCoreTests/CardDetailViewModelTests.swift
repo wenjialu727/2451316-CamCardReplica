@@ -71,8 +71,10 @@ final class CardDetailViewModelTests: XCTestCase {
 
     func testAddTagIsUniqueAndTrimmed() async {
         let (sut, repo, card) = makeSUT()
-        XCTAssertTrue(await sut.addTag("会议"))
-        XCTAssertTrue(await sut.addTag(" 会议 "))
+        let addedFirst = await sut.addTag("会议")
+        let addedSecond = await sut.addTag(" 会议 ")
+        XCTAssertTrue(addedFirst)
+        XCTAssertTrue(addedSecond)
         XCTAssertEqual(sut.card.tags.count, 2) // 客户 + 会议
         let stored = try? await repo.fetch(id: card.id)
         XCTAssertEqual(stored?.tags.count, 2)
@@ -80,9 +82,11 @@ final class CardDetailViewModelTests: XCTestCase {
 
     func testRemoveTagCaseInsensitive() async {
         let (sut, _, _) = makeSUT(card: TestSupport.card(tags: ["客户", "会议"]))
-        XCTAssertTrue(await sut.removeTag("客户"))
+        let removed = await sut.removeTag("客户")
+        XCTAssertTrue(removed)
         XCTAssertEqual(sut.card.tags, ["会议"])
-        XCTAssertFalse(await sut.removeTag("不存在的标签"))
+        let removedMissing = await sut.removeTag("不存在的标签")
+        XCTAssertFalse(removedMissing)
     }
 
     func testSaveFailureSurfacesError() async {
