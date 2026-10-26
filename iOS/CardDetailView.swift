@@ -55,7 +55,7 @@ struct CardDetailView: View {
         }
         .alert("操作失败", isPresented: $showErrorAlert) {
             Button("好") {
-                model.errorMessage = nil
+                model.dismissError()
             }
         } message: {
             Text(model.errorMessage ?? "")

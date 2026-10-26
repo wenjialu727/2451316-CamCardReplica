@@ -46,6 +46,11 @@ public final class CardDetailViewModel: ObservableObject {
         errorMessage = nil
     }
 
+    /// T14/T17: dismiss the error banner after the user acknowledges it.
+    public func dismissError() {
+        errorMessage = nil
+    }
+
     /// T11/T14: persist manual corrections. Returns false and surfaces the error
     /// when the repository rejects the write.
     @discardableResult
