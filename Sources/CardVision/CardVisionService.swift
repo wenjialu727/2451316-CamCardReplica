@@ -1,5 +1,7 @@
+import CardCore
 import CoreGraphics
 import CoreImage
+import CoreImage.CIFilterBuiltins
 import Foundation
 import Vision
 
