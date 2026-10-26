@@ -55,9 +55,10 @@ public struct CardVisionService: Sendable {
         let height = ci.extent.height
 
         // Vision normalized coords: origin bottom-left, y up — same convention
-        // as CIImage, so no flip is needed.
-        func point(_ v: CGPoint) -> CIVector {
-            CIVector(cgPoint: CGPoint(x: v.x * width, y: v.y * height))
+        // as CIImage, so no flip is needed. CIFilterBuiltins typed properties
+        // expect CGPoint in image-pixel space.
+        func point(_ v: CGPoint) -> CGPoint {
+            CGPoint(x: v.x * width, y: v.y * height)
         }
 
         let filter = CIFilter.perspectiveCorrection()
