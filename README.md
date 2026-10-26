@@ -66,8 +66,9 @@ OpenSpec 固定为 1.13.2，与课程案例一致。
 
 ## 当前状态（2026-10-26）
 
-- 已完成：W1 规格层（spec.md、测试套件、数据集与 Ground Truth v2 共 40 张）+ W2 工程骨架（CardCore、名片夹首页、详情页、扫描入口、单测与 UI 测试）+ W3 规格增量与 Vision 管线代码（区域检测/矫正/OCR，CGImage 双平台版）+ GitHub Actions CI（构建/单测/数据集实测/UI 测试，待首次运行回填）。
-- 待办：CI 首次运行与回填、W3 相机/OCR 实测与锁定、W4 字段提取与人工校验、W5 持久化与导出、W6 100% 验收与回归。
+- 已完成：W1 规格层（spec.md、测试套件、数据集与 Ground Truth v2 共 40 张）+ W2 工程骨架（CardCore、名片夹首页、详情页、扫描入口、单测与 UI 测试）+ W3 规格增量与 Vision 管线（区域检测/矫正/OCR，CGImage 双平台版）+ GitHub Actions CI 全绿（run 40288643679：swift build、swift test、40 张数据集 Vision 实测、模拟器 UI 测试 T01/T02/T12/T13/T17 全部通过）。
+- 40 张实测结论：总体字段召回 89.6%（356/397），平均行置信度 0.647，Vision 终锁为 OCR 主引擎（ML Kit 备选）；合成全幅数据集矩形检测率 0%（卡片铺满画面无边界可检），透视矫正路径待真机实拍照片触发。评估报告见 evaluation-report.json（本地）与 CI artifact vision-evaluation。
+- 待办：相机真机拍摄验证（真机待测项）、OpenSpec CLI 严格校验（实验室/CI 补充）、W4 字段提取与人工校验、W5 持久化与导出、W6 100% 验收与回归。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 
 ## 依据的课程材料
