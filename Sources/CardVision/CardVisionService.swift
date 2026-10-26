@@ -1,4 +1,10 @@
+// 双编译环境适配：
+// - SwiftPM（CardVision 独立 module，依赖 CardCore）需要显式 import CardCore；
+// - Xcode app target（CardReplica 单 module，CardCore 源码同 target 编译）不存在
+//   CardCore module，canImport 为 false 时类型在 CardCore 源码中天然可见。
+#if canImport(CardCore)
 import CardCore
+#endif
 import CoreGraphics
 import CoreImage
 import CoreImage.CIFilterBuiltins
