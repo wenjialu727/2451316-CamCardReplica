@@ -1,0 +1,768 @@
+{
+  "dataset_version": "v2",
+  "generated": "2026-10-26",
+  "count": 40,
+  "description": "40 fictional business cards with field-level ground truth; all data is fictional (example.com domains, placeholder numbers).",
+  "cards": [
+    {
+      "id": "C01",
+      "category": "chinese",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "王建国",
+        "company": "华诚科技",
+        "jobTitle": "技术总监",
+        "mobile": "+86-138-0000-1234",
+        "phone": "",
+        "fax": "",
+        "email": "wang.jianguo@huacheng-tech.example.com",
+        "website": "www.huacheng-tech.example.com",
+        "address": "上海市浦东新区世纪大道1000号",
+        "department": "研发中心",
+        "notes": ""
+      },
+      "notes": "标准中文横版名片"
+    },
+    {
+      "id": "C02",
+      "category": "chinese",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "李芳",
+        "company": "晨光信息",
+        "jobTitle": "高级产品经理",
+        "mobile": "",
+        "phone": "021-5550-1234",
+        "fax": "",
+        "email": "lifang@chenguang-info.example.com",
+        "website": "",
+        "address": "北京市朝阳区望京SOHO T3",
+        "department": "产品部",
+        "notes": ""
+      },
+      "notes": "办公电话字段"
+    },
+    {
+      "id": "C03",
+      "category": "chinese",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "张伟",
+        "company": "蓝海资本",
+        "jobTitle": "投资总监",
+        "mobile": "+86-139-0000-5678",
+        "phone": "",
+        "fax": "",
+        "email": "zhang.wei@blueocean-capital.example.com",
+        "website": "www.blueocean-capital.example.com",
+        "address": "",
+        "department": "",
+        "notes": "深色背景"
+      },
+      "notes": "深色底名片，仅姓名公司职位与移动电话"
+    },
+    {
+      "id": "C04",
+      "category": "chinese",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "刘敏",
+        "company": "同芯半导体",
+        "jobTitle": "研发工程师",
+        "mobile": "+86-137-0000-9012",
+        "phone": "0512-6666-7890",
+        "fax": "",
+        "email": "liumin@tongxin-semi.example.com",
+        "website": "",
+        "address": "苏州市工业园区星湖街328号",
+        "department": "芯片设计部",
+        "notes": ""
+      },
+      "notes": "移动与办公电话并存"
+    },
+    {
+      "id": "C05",
+      "category": "chinese",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "陈静",
+        "company": "云帆设计",
+        "jobTitle": "品牌设计总监",
+        "mobile": "+86-136-0000-3456",
+        "phone": "",
+        "fax": "",
+        "email": "chenjing@yunfan-design.example.com",
+        "website": "www.yunfan-design.example.com",
+        "address": "",
+        "department": "品牌部",
+        "notes": ""
+      },
+      "notes": "设计行业名片"
+    },
+    {
+      "id": "C06",
+      "category": "chinese",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "赵磊",
+        "company": "致远咨询",
+        "jobTitle": "合伙人",
+        "mobile": "+86-135-0000-7890",
+        "phone": "020-8888-0000",
+        "fax": "",
+        "email": "zhaolei@zhiyuan-consulting.example.com",
+        "website": "",
+        "address": "广州市天河区珠江新城华夏路30号",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "合伙人头衔"
+    },
+    {
+      "id": "C07",
+      "category": "english",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "David Chen",
+        "company": "Aurora Labs",
+        "jobTitle": "Technical Director",
+        "mobile": "+1-555-010-1234",
+        "phone": "",
+        "fax": "",
+        "email": "david.chen@auroralabs.example.com",
+        "website": "www.auroralabs.example.com",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "标准英文横版名片"
+    },
+    {
+      "id": "C08",
+      "category": "english",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "Sarah Johnson",
+        "company": "Bluepeak Systems",
+        "jobTitle": "VP Engineering",
+        "mobile": "+1-555-010-2345",
+        "phone": "",
+        "fax": "",
+        "email": "sarah.j@bluepeak.example.com",
+        "website": "",
+        "address": "Seattle, WA",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "无网址英文名片"
+    },
+    {
+      "id": "C09",
+      "category": "english",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "Michael Brown",
+        "company": "GreenField Ventures",
+        "jobTitle": "Managing Partner",
+        "mobile": "+44-20-7946-0000",
+        "phone": "",
+        "fax": "",
+        "email": "m.brown@gfv.example.com",
+        "website": "gfv.example.com",
+        "address": "London",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "无www前缀网址"
+    },
+    {
+      "id": "C10",
+      "category": "english",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "Emily Davis",
+        "company": "Northwind Analytics",
+        "jobTitle": "Data Scientist",
+        "mobile": "+1-555-010-3456",
+        "phone": "",
+        "fax": "",
+        "email": "emily.davis@northwind.example.com",
+        "website": "",
+        "address": "100 Market Street, San Francisco",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "含地址英文名片"
+    },
+    {
+      "id": "C11",
+      "category": "english",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "James Wilson",
+        "company": "Silverline Studios",
+        "jobTitle": "Creative Director",
+        "mobile": "+44-20-7946-0001",
+        "phone": "",
+        "fax": "",
+        "email": "j.wilson@silverline.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "浅米色底"
+    },
+    {
+      "id": "C12",
+      "category": "english",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "Anna Schmidt",
+        "company": "Harborline Foods",
+        "jobTitle": "Head of Sales",
+        "mobile": "",
+        "phone": "+49-30-1234-5678",
+        "fax": "",
+        "email": "anna.schmidt@harborline.example.com",
+        "website": "",
+        "address": "Hamburg",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "欧洲电话格式"
+    },
+    {
+      "id": "C13",
+      "category": "bilingual",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "吴强 (Wu Qiang)",
+        "company": "上海芯联微电子",
+        "jobTitle": "总经理 General Manager",
+        "mobile": "+86-138-0000-1111",
+        "phone": "",
+        "fax": "",
+        "email": "wuqiang@xinlian-micro.example.com",
+        "website": "www.xinlian-micro.example.com",
+        "address": "上海市张江高科技园区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "中英混排姓名与职位"
+    },
+    {
+      "id": "C14",
+      "category": "bilingual",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "周琳 Zhou Lin",
+        "company": "北京星河教育",
+        "jobTitle": "市场总监 Marketing Director",
+        "mobile": "+86-139-0000-2222",
+        "phone": "",
+        "fax": "",
+        "email": "zhoulin@starriver-edu.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "中英双语"
+    },
+    {
+      "id": "C15",
+      "category": "bilingual",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "黄磊 Huang Lei",
+        "company": "深圳创新科技",
+        "jobTitle": "首席技术官 CTO",
+        "mobile": "+86-137-0000-3333",
+        "phone": "",
+        "fax": "",
+        "email": "huanglei@innovtech.example.com",
+        "website": "www.innovtech.example.com",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "深色双语名片"
+    },
+    {
+      "id": "C16",
+      "category": "bilingual",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "孙悦 Sun Yue",
+        "company": "杭州云栖数据",
+        "jobTitle": "数据分析主管 Head of Data Analytics",
+        "mobile": "+86-136-0000-4444",
+        "phone": "",
+        "fax": "",
+        "email": "sunyue@yunqidata.example.com",
+        "website": "",
+        "address": "杭州市西湖区文三路90号",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "双语长职位名"
+    },
+    {
+      "id": "C17",
+      "category": "bilingual",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "何俊 He Jun",
+        "company": "成都天府文创",
+        "jobTitle": "内容总监 Content Director",
+        "mobile": "+86-135-0000-5555",
+        "phone": "",
+        "fax": "",
+        "email": "hejun@tianfu-creative.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "双语"
+    },
+    {
+      "id": "C18",
+      "category": "vertical",
+      "layout": "vertical",
+      "ground_truth": {
+        "name": "林佳蓉",
+        "company": "高雄国际物流",
+        "jobTitle": "物流总监",
+        "mobile": "+886-2-0000-1234",
+        "phone": "",
+        "fax": "",
+        "email": "linjiarong@kaohsiung-logistics.example.com",
+        "website": "",
+        "address": "高雄市前镇区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "竖版中文名片"
+    },
+    {
+      "id": "C19",
+      "category": "vertical",
+      "layout": "vertical",
+      "ground_truth": {
+        "name": "高志远",
+        "company": "新北食品",
+        "jobTitle": "采购经理",
+        "mobile": "+886-9-0000-5678",
+        "phone": "",
+        "fax": "",
+        "email": "gaozhiyuan@xinbei-foods.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "竖版中文名片，无网址"
+    },
+    {
+      "id": "C20",
+      "category": "vertical",
+      "layout": "vertical",
+      "ground_truth": {
+        "name": "陈伟豪",
+        "company": "香港远航集团",
+        "jobTitle": "副总裁",
+        "mobile": "+852-0000-1234",
+        "phone": "",
+        "fax": "",
+        "email": "chenweihao@voyage-group.example.com",
+        "website": "www.voyage-group.example.com",
+        "address": "香港中环",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "竖版，繁体姓名用简体处理，标注待观察"
+    },
+    {
+      "id": "C21",
+      "category": "multi-phone",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "徐强",
+        "company": "华中精密制造",
+        "jobTitle": "销售总监",
+        "mobile": "+86-138-0000-6666",
+        "phone": "027-8888-1234",
+        "fax": "027-8888-1235",
+        "email": "xuqiang@huazhong-precision.example.com",
+        "website": "",
+        "address": "武汉市东湖高新区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "手机/办公/传真三号码，验证分类"
+    },
+    {
+      "id": "C22",
+      "category": "multi-phone",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "林悦",
+        "company": "天工机器人",
+        "jobTitle": "商务经理",
+        "mobile": "+86-139-0000-7777",
+        "phone": "",
+        "fax": "",
+        "email": "linyue@tiangong-robot.example.com",
+        "website": "www.tiangong-robot.example.com",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "卡片印有两个邮箱（第二个在备注），验证多邮箱处理"
+    },
+    {
+      "id": "C23",
+      "category": "multi-phone",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "马超",
+        "company": "环球贸易",
+        "jobTitle": "总经理",
+        "mobile": "+86-137-0000-8888",
+        "phone": "010-6666-1111",
+        "fax": "010-6666-1112",
+        "email": "machao@global-trade.example.com",
+        "website": "www.global-trade.example.com",
+        "address": "北京市东城区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "多电话多邮箱+网址深色名片"
+    },
+    {
+      "id": "C24",
+      "category": "missing-field",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "罗敏",
+        "company": "清源环境",
+        "jobTitle": "运营总监",
+        "mobile": "+86-136-0000-9999",
+        "phone": "",
+        "fax": "",
+        "email": "luomin@qingyuan-env.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "缺网址字段（T09 关键用例，不得编造）"
+    },
+    {
+      "id": "C25",
+      "category": "missing-field",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "郭涛",
+        "company": "恒安物业",
+        "jobTitle": "项目经理",
+        "mobile": "+86-135-0000-0001",
+        "phone": "",
+        "fax": "",
+        "email": "",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "只有姓名公司职位与移动电话"
+    },
+    {
+      "id": "C26",
+      "category": "missing-field",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "郑洁",
+        "company": "四方网络",
+        "jobTitle": "UI设计师",
+        "mobile": "",
+        "phone": "",
+        "fax": "",
+        "email": "zhengjie@sifang-web.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "只有邮箱，无电话无网址"
+    },
+    {
+      "id": "C27",
+      "category": "low-quality",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "唐芳",
+        "company": "江南食品",
+        "jobTitle": "总经理",
+        "mobile": "+86-138-0000-1357",
+        "phone": "",
+        "fax": "",
+        "email": "tangfang@jiangnan-foods.example.com",
+        "website": "",
+        "address": "南京市鼓楼区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "轻微模糊（对焦问题）"
+    },
+    {
+      "id": "C28",
+      "category": "low-quality",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "韩冬",
+        "company": "昆仑能源",
+        "jobTitle": "区域经理",
+        "mobile": "+86-139-0000-2468",
+        "phone": "",
+        "fax": "",
+        "email": "handong@kunlun-energy.example.com",
+        "website": "",
+        "address": "西安市高新区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "卡片阴影（拍摄角度产生）"
+    },
+    {
+      "id": "C29",
+      "category": "complex-background",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "顾晓芸",
+        "company": "华美装饰",
+        "jobTitle": "设计总监",
+        "mobile": "+86-136-0000-3579",
+        "phone": "",
+        "fax": "",
+        "email": "guxiaoyun@huamei-decor.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "花纹复杂背景"
+    },
+    {
+      "id": "C30",
+      "category": "complex-background",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "叶建国",
+        "company": "国泰机械",
+        "jobTitle": "董事长",
+        "mobile": "+86-137-0000-4680",
+        "phone": "010-8888-0000",
+        "fax": "",
+        "email": "yejianguo@guotai-machinery.example.com",
+        "website": "",
+        "address": "北京市丰台区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "渐变底+大Logo图形，验证复杂背景"
+    },
+    {
+      "id": "C31",
+      "category": "english",
+      "layout": "vertical",
+      "ground_truth": {
+        "name": "Catherine Lee",
+        "company": "Vertex Robotics",
+        "jobTitle": "Chief Operating Officer",
+        "mobile": "+1-555-010-9876",
+        "phone": "",
+        "fax": "",
+        "email": "catherine.lee@vertexrobotics.example.com",
+        "website": "www.vertexrobotics.example.com",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "英文竖版名片（方向矫正用例）"
+    },
+    {
+      "id": "C32",
+      "category": "vertical",
+      "layout": "vertical",
+      "ground_truth": {
+        "name": "郑凯文",
+        "company": "台北数位文创",
+        "jobTitle": "创意总监",
+        "mobile": "+886-2-0000-5678",
+        "phone": "",
+        "fax": "",
+        "email": "zhengkaiwen@taipei-digital.example.com",
+        "website": "www.taipei-digital.example.com",
+        "address": "台北市信义区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "竖版带网址（繁体名按简体渲染，标注待观察）"
+    },
+    {
+      "id": "C33",
+      "category": "english",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "Robert Kim",
+        "company": "Helix Dynamics",
+        "jobTitle": "Head of Engineering",
+        "mobile": "+1-555-010-3457",
+        "phone": "",
+        "fax": "",
+        "email": "robert.kim@helixdyn.example.com",
+        "website": "www.helixdyn.example.com",
+        "address": "Austin, TX",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "深色底英文名片（低对比检测）"
+    },
+    {
+      "id": "C34",
+      "category": "bilingual",
+      "layout": "vertical",
+      "ground_truth": {
+        "name": "陈思远 Chen Siyuan",
+        "company": "广州云图科技",
+        "jobTitle": "产品副总裁 VP Product",
+        "mobile": "+86-138-0000-1929",
+        "phone": "",
+        "fax": "",
+        "email": "chensiyuan@yuntu-tech.example.com",
+        "website": "",
+        "address": "广州市天河区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "双语竖版（方向+混排）"
+    },
+    {
+      "id": "C35",
+      "category": "low-quality",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "吴敏",
+        "company": "瑞安保险",
+        "jobTitle": "客户经理",
+        "mobile": "+86-139-0000-2938",
+        "phone": "",
+        "fax": "",
+        "email": "wumin@ruian-insurance.example.com",
+        "website": "",
+        "address": "南京市建邺区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "顺时针轻微旋转（T06 矫正用例）"
+    },
+    {
+      "id": "C36",
+      "category": "low-quality",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "Olivia Turner",
+        "company": "Brightpath Legal",
+        "jobTitle": "Partner",
+        "mobile": "+44-20-7946-0002",
+        "phone": "",
+        "fax": "",
+        "email": "olivia.turner@brightpath.example.com",
+        "website": "www.brightpath.example.com",
+        "address": "London",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "逆时针轻微旋转（T06 矫正用例）"
+    },
+    {
+      "id": "C37",
+      "category": "low-quality",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "Daniel Miller",
+        "company": "Summit Financial",
+        "jobTitle": "Financial Advisor",
+        "mobile": "+1-555-010-6789",
+        "phone": "",
+        "fax": "",
+        "email": "daniel.miller@summitfin.example.com",
+        "website": "www.summitfin.example.com",
+        "address": "Chicago, IL",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "低分辨率英文名片"
+    },
+    {
+      "id": "C38",
+      "category": "low-quality",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "冯晓峰",
+        "company": "鼎信担保",
+        "jobTitle": "风控总监",
+        "mobile": "+86-136-0000-4856",
+        "phone": "025-8888-5566",
+        "fax": "",
+        "email": "fengxiaofeng@dingxin-guarantee.example.com",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "低照度弱光（对比度适应性）"
+    },
+    {
+      "id": "C39",
+      "category": "low-quality",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "何雨桐",
+        "company": "苏城医疗",
+        "jobTitle": "运营经理",
+        "mobile": "+86-135-0000-5867",
+        "phone": "",
+        "fax": "",
+        "email": "heyutong@shucheng-medical.example.com",
+        "website": "",
+        "address": "苏州市姑苏区",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "模糊中文（对焦问题变体）"
+    },
+    {
+      "id": "C40",
+      "category": "missing-field",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "钱伟",
+        "company": "金桥物流",
+        "jobTitle": "调度主管",
+        "mobile": "+86-135-0000-8080",
+        "phone": "",
+        "fax": "",
+        "email": "",
+        "website": "",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "仅有姓名公司职位与一个手机号（T09 强用例）"
+    }
+  ]
+}

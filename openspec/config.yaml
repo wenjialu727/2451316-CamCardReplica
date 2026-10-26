@@ -1,0 +1,21 @@
+schema: spec-driven
+context: |
+  Greenfield iOS replica: 100% black-box replication of the CamCard
+  "business card digitization and contact management" feature slice.
+  Swift 6, iOS 17+, SwiftUI, MVVM with @MainActor + ObservableObject.
+  Chinese artifacts; keep OpenSpec English headings and SHALL/MUST.
+  Deterministic features must pass the reference test suite 100%;
+  probabilistic OCR/field extraction is evaluated with a fixed dataset
+  plus Ground Truth at field level.
+  AI must never fabricate fields absent from the card image.
+  No one-prompt generation of the whole app; build via SDD increments.
+  Unified core sources in Sources/CardCore shared by app target and Package.
+rules:
+  proposal:
+    - Inspect the current specs and skeleton first; declare new capabilities and non-goals explicitly.
+  specs:
+    - New capabilities start with Purpose and use ADDED Requirements.
+    - Modified behaviors carry full scenarios and preserve scenario titles.
+  tasks:
+    - Use observable completion criteria and record actual command results.
+    - Never mark blocked UI or CLI validation complete.

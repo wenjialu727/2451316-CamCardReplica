@@ -1,0 +1,137 @@
+import CoreGraphics
+import CoreImage
+import Foundation
+import Vision
+
+/// Vision-based card pipeline (W3, Features 3-4):
+///   1. detectCardRect     — VNDetectRectanglesRequest (Feature 3)
+///   2. perspectiveCorrect — CIPerspectiveCorrection (Feature 3)
+///   3. recognizeText      — VNRecognizeTextRequest, zh-Hans + en-US (Feature 4)
+///
+/// Engine decision (locked 2026-10-26): iOS Vision is the primary engine; ML Kit
+/// is the fallback baseline if the 40-card dataset accuracy is insufficient.
+/// Apple documents that Vision does NOT support language correction / customWords
+/// for Chinese, so usesLanguageCorrection is disabled and proper-noun correction
+/// is deferred to the W4 field-extraction layer (rule/dictionary layer).
+///
+/// Platform contract: the pipeline is CGImage-based (Foundation/CoreImage/
+/// CoreGraphics/Vision only) so the exact same code compiles on iOS and macOS.
+/// The macOS build powers the CardDatasetEvaluator CLI, which measures OCR
+/// accuracy against the 40-card Ground Truth in CI without an iPhone.
+public struct CardVisionService: Sendable {
+
+    public enum ServiceError: Error, Equatable, Sendable {
+        case imageDecodingFailed
+        case noCardRegionFound
+        case textRecognitionFailed
+    }
+
+    public init() {}
+
+    // MARK: - Feature 3: card region detection
+
+    /// Detect the largest plausible card rectangle in the image.
+    /// Returns nil when no region meets the aspect/size bounds (caller keeps the
+    /// original image and records the miss for error analysis).
+    public func detectCardRect(in cgImage: CGImage) throws -> VNRectangleObservation? {
+        let request = VNDetectRectanglesRequest()
+        request.minimumAspectRatio = 0.4   // vertical cards ~0.61, horizontal ~1.64
+        request.maximumAspectRatio = 2.5
+        request.minimumSize = 0.3          // card should occupy a meaningful share
+        request.maximumObservations = 1    // deterministic: keep the largest region
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try handler.perform([request])
+        return request.results?.first
+    }
+
+    // MARK: - Feature 3: perspective correction
+
+    /// Warp the detected card quadrilateral into a straight axis-aligned image.
+    public func perspectiveCorrect(_ cgImage: CGImage, to rect: VNRectangleObservation) throws -> CGImage {
+        let ci = CIImage(cgImage: cgImage)
+        let width = ci.extent.width
+        let height = ci.extent.height
+
+        // Vision normalized coords: origin bottom-left, y up — same convention
+        // as CIImage, so no flip is needed.
+        func point(_ v: CGPoint) -> CIVector {
+            CIVector(cgPoint: CGPoint(x: v.x * width, y: v.y * height))
+        }
+
+        let filter = CIFilter.perspectiveCorrection()
+        filter.inputImage = ci
+        filter.topLeft = point(rect.topLeft)
+        filter.topRight = point(rect.topRight)
+        filter.bottomLeft = point(rect.bottomLeft)
+        filter.bottomRight = point(rect.bottomRight)
+
+        guard let output = filter.outputImage else { throw ServiceError.noCardRegionFound }
+        let context = CIContext(options: [.useSoftwareRenderer: false])
+        guard let outCG = context.createCGImage(output, from: output.extent) else {
+            throw ServiceError.noCardRegionFound
+        }
+        return outCG
+    }
+
+    // MARK: - Feature 4: text recognition
+
+    /// Recognize text with zh-Hans + en-US. The raw line-level result (text,
+    /// confidence, normalized box) is the preserved intermediate state (T07).
+    public func recognizeText(in cgImage: CGImage) throws -> OcrResult {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = ["zh-Hans", "en-US"]
+        request.usesLanguageCorrection = false // Apple: unsupported for Chinese; uniform behavior
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try handler.perform([request])
+        guard let observations = request.results else { throw ServiceError.textRecognitionFailed }
+
+        let lines = observations.compactMap { observation -> OcrResult.Line? in
+            guard let candidate = observation.topCandidates(1).first else { return nil }
+            let box = observation.boundingBox
+            return OcrResult.Line(
+                text: candidate.string,
+                confidence: Double(candidate.confidence),
+                normalizedRect: OcrResult.NormalizedRect(
+                    x: Double(box.origin.x),
+                    y: Double(box.origin.y),
+                    width: Double(box.width),
+                    height: Double(box.height)
+                )
+            )
+        }
+        return OcrResult(lines: lines)
+    }
+
+    // MARK: - Full pipeline
+
+    /// detect → correct → OCR. Every intermediate state is returned so the UI
+    /// and the error analysis can inspect what the engine actually saw.
+    public func process(cgImage: CGImage) throws -> CardScanPipelineResult {
+        let rect = try detectCardRect(in: cgImage)
+        let corrected: CGImage
+        if let rect {
+            corrected = try perspectiveCorrect(cgImage, to: rect)
+        } else {
+            corrected = cgImage // miss recorded by caller via `cardRect == nil`
+        }
+        let ocr = try recognizeText(in: corrected)
+        return CardScanPipelineResult(original: cgImage, corrected: corrected, ocr: ocr, cardRect: rect)
+    }
+}
+
+/// Deterministic pipeline output: original, corrected and the raw OCR state.
+/// Platform-neutral (CGImage-based); the iOS layer wraps for display.
+public struct CardScanPipelineResult {
+    public let original: CGImage
+    public let corrected: CGImage
+    public let ocr: OcrResult
+    public let cardRect: VNRectangleObservation?
+
+    public init(original: CGImage, corrected: CGImage, ocr: OcrResult, cardRect: VNRectangleObservation?) {
+        self.original = original
+        self.corrected = corrected
+        self.ocr = ocr
+        self.cardRect = cardRect
+    }
+}

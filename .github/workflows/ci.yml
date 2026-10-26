@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Build, Unit Test, Vision Evaluation, UI Test (macOS)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain versions
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: SwiftPM build (CardCore + CardVision + Evaluator)
+        run: swift build
+
+      - name: Unit tests (CardCore)
+        run: swift test
+
+      - name: Vision evaluation over 40-card dataset
+        run: swift run CardDatasetEvaluator --dataset dataset/cards --ground-truth dataset/ground_truth.json --output evaluation-report.json
+        # The full JSON report is also printed to stdout for the log.
+
+      - name: Upload Vision evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: vision-evaluation
+          path: evaluation-report.json
+
+      - name: Build iOS app (simulator, no signing)
+        run: xcodebuild -project CardReplica.xcodeproj -scheme CardReplica -destination 'generic/platform=iOS Simulator' -configuration Debug build CODE_SIGNING_ALLOWED=NO
+
+      - name: UI tests (simulator)
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)
+          echo "Simulator UDID: $UDID"
+          xcodebuild -project CardReplica.xcodeproj -scheme CardReplica -destination "platform=iOS Simulator,id=$UDID" test CODE_SIGNING_ALLOWED=NO
