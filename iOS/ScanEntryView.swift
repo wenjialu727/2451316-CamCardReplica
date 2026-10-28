@@ -157,6 +157,18 @@ struct ScanEntryView: View {
         }
         context.setFillColor(CGColor(red: 0.9, green: 0.9, blue: 0.92, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
-        return context.makeImage() ?? CGImage(width: 1, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 4, space: colorSpace, bitmapInfo: .premultipliedLast, provider: CGDataProvider(data: Data([220, 220, 224, 255]) as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        if let snapshot = context.makeImage() {
+            return snapshot
+        }
+        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+        guard let provider = CGDataProvider(data: Data([220, 220, 224, 255]) as CFData),
+              let image = CGImage(
+                width: 1, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 4,
+                space: colorSpace, bitmapInfo: bitmapInfo, provider: provider,
+                decode: nil, shouldInterpolate: false, intent: .defaultIntent
+              ) else {
+            fatalError("cannot create 1x1 placeholder image")
+        }
+        return image
     }
 }
