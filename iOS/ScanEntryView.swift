@@ -62,8 +62,12 @@ struct ScanEntryView: View {
         .navigationDestination(isPresented: $showConfirm) {
             if let processedResult, let extraction {
                 ScanConfirmView(result: processedResult, extraction: extraction) {
-                    // Pop the confirm page first, then this entry page.
-                    dismiss()
+                    // Saved: pop the confirm page, then this entry page.
+                    showConfirm = false
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 400_000_000)
+                        dismiss()
+                    }
                 }
             }
         }

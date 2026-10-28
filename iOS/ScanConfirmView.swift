@@ -155,8 +155,9 @@ struct ScanConfirmView: View {
 
     private func saveAndDismiss() async {
         if await model.save() {
+            // Let the entry page own the unwinding so both pushed pages
+            // (confirm → scan entry) pop back to the holder.
             onSaved()
-            dismiss()
         }
     }
 }

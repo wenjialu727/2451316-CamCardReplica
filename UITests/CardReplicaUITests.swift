@@ -85,7 +85,8 @@ final class CardReplicaUITests: XCTestCase {
     @MainActor
     func testConfirmFlowSavesCardToHolder() {
         let app = launch(confirmFlow: true)
-        // The confirm page is pushed automatically by the test injection.
+        // Enter the scan page; the test injection pushes the confirm page there.
+        app.buttons["scanEntry"].tap()
         let saveButton = app.buttons["confirmSave"]
         XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["确认名片信息"].exists)
@@ -105,6 +106,7 @@ final class CardReplicaUITests: XCTestCase {
     @MainActor
     func testConfirmFlowCancelDiscardsNothing() {
         let app = launch(confirmFlow: true)
+        app.buttons["scanEntry"].tap()
         let cancelButton = app.buttons["confirmCancel"]
         XCTAssertTrue(cancelButton.waitForExistence(timeout: 5))
 
