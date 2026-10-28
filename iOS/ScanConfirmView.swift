@@ -85,21 +85,28 @@ struct ScanConfirmView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
-
-            Section {
-                Button("保存到名片夹") {
-                    Task { await saveAndDismiss() }
-                }
-                .frame(maxWidth: .infinity)
-                .disabled(!model.canSave || model.isSaving)
-                .accessibilityIdentifier("confirmSave")
-
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Fixed bottom action bar: always rendered (unlike lazy Form rows),
+            // reachable in UI tests, and matches mobile confirmation patterns.
+            HStack(spacing: 12) {
                 Button("取消", role: .cancel) {
                     dismiss()
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("confirmCancel")
+
+                Button("保存到名片夹") {
+                    Task { await saveAndDismiss() }
+                }
+                .frame(maxWidth: .infinity)
+                .buttonStyle(.borderedProminent)
+                .disabled(!model.canSave || model.isSaving)
+                .accessibilityIdentifier("confirmSave")
             }
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+            .background(.bar)
         }
         .navigationTitle("确认名片信息")
         .navigationBarTitleDisplayMode(.inline)
