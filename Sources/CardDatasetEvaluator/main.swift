@@ -21,6 +21,9 @@ private struct GroundTruthCard: Decodable {
 // MARK: - Evaluation model
 
 /// One card's evaluation result, serialized into the report for error analysis.
+/// `fields` is the OCR-only substring baseline; `extractionFields` is the same
+/// per-field match after the W4 structured extractor (dictionary corrections
+/// and rule classification applied).
 private struct CardEvaluation: Codable {
     let id: String
     let detected: Bool
@@ -28,12 +31,24 @@ private struct CardEvaluation: Codable {
     let averageConfidence: Double
     let recognizedText: String
     let fields: [FieldMatch]
+    let extractionFields: [FieldMatch]
+    let extractionCard: [String: String]
+    let needsReviewCount: Int
 }
 
 private struct FieldMatch: Codable {
     let field: String
     let expected: String
     let matched: Bool
+}
+
+private struct ExtractionStat: Codable {
+    let fieldRecall: [String: FieldStat]
+    let overallFieldRecall: Double
+    let overallExpected: Int
+    let overallHit: Int
+    let correctionCount: Int
+    let cardsFlaggedForReview: Int
 }
 
 private struct Summary: Codable {
@@ -47,6 +62,7 @@ private struct Summary: Codable {
     let averageLineConfidence: Double
     let fieldRecall: [String: FieldStat]
     let overallFieldRecall: Double
+    let extraction: ExtractionStat
 }
 
 private struct FieldStat: Codable {
@@ -102,13 +118,18 @@ private func main() throws {
 
     var perCard: [CardEvaluation] = []
     var fieldTotals: [String: (expected: Int, hit: Int)] = [:]
+    var extractionTotals: [String: (expected: Int, hit: Int)] = [:]
+    var correctionCount = 0
+    var cardsFlaggedForReview = 0
+    let extractor = CardFieldExtractor()
 
     for card in gt.cards {
         let pngPath = (args.datasetDir as NSString).appendingPathComponent("\(card.id).png")
         guard let cgImage = loadCGImage(at: pngPath) else {
             perCard.append(CardEvaluation(
                 id: card.id, detected: false, lineCount: 0, averageConfidence: 0,
-                recognizedText: "<image load failed>", fields: []
+                recognizedText: "<image load failed>", fields: [], extractionFields: [],
+                extractionCard: [:], needsReviewCount: 0
             ))
             continue
         }
@@ -118,6 +139,19 @@ private func main() throws {
         let normalizedText = normalize(recognized)
 
         var fields: [FieldMatch] = []
+        var extractionFields: [FieldMatch] = []
+        var extractionCard: [String: String] = [:]
+
+        let extraction = extractor.extract(from: result.ocr)
+        correctionCount += extraction.warnings.count
+        if !extraction.needsReview.isEmpty {
+            cardsFlaggedForReview += 1
+        }
+        for key in FieldKey.allCases {
+            let value = extraction.card[key]
+            extractionCard[key.rawValue] = value.isEmpty ? nil : value
+        }
+
         for (field, expected) in card.ground_truth where !expected.isEmpty {
             let matched = !normalize(expected).isEmpty && normalizedText.contains(normalize(expected))
             fields.append(FieldMatch(field: field, expected: expected, matched: matched))
@@ -125,6 +159,17 @@ private func main() throws {
             total.expected += 1
             if matched { total.hit += 1 }
             fieldTotals[field] = total
+
+            // Extraction layer: compare the extracted field value (if any) to GT.
+            let extractedValue = extractionCard[field] ?? ""
+            let extractedMatched = !normalize(expected).isEmpty
+                && !extractedValue.isEmpty
+                && normalize(extractedValue).contains(normalize(expected))
+            extractionFields.append(FieldMatch(field: field, expected: expected, matched: extractedMatched))
+            var eTotal = extractionTotals[field] ?? (0, 0)
+            eTotal.expected += 1
+            if extractedMatched { eTotal.hit += 1 }
+            extractionTotals[field] = eTotal
         }
 
         perCard.append(CardEvaluation(
@@ -133,7 +178,10 @@ private func main() throws {
             lineCount: result.ocr.lines.count,
             averageConfidence: result.ocr.averageConfidence,
             recognizedText: recognized,
-            fields: fields
+            fields: fields,
+            extractionFields: extractionFields,
+            extractionCard: extractionCard,
+            needsReviewCount: extraction.needsReview.count
         ))
     }
 
@@ -154,6 +202,19 @@ private func main() throws {
         overallHit += total.hit
     }
 
+    var extractionRecall: [String: FieldStat] = [:]
+    var extractionExpected = 0
+    var extractionHit = 0
+    for (field, total) in extractionTotals.sorted(by: { $0.key < $1.key }) {
+        extractionRecall[field] = FieldStat(
+            expected: total.expected,
+            hit: total.hit,
+            recall: total.expected == 0 ? 0 : Double(total.hit) / Double(total.expected)
+        )
+        extractionExpected += total.expected
+        extractionHit += total.hit
+    }
+
     let summary = Summary(
         tool: "CardDatasetEvaluator",
         engine: "Apple Vision (VNDetectRectanglesRequest + VNRecognizeTextRequest)",
@@ -168,7 +229,15 @@ private func main() throws {
         detectionRate: perCard.isEmpty ? 0 : Double(detectedCount) / Double(perCard.count),
         averageLineConfidence: averageConfidence,
         fieldRecall: fieldRecall,
-        overallFieldRecall: overallExpected == 0 ? 0 : Double(overallHit) / Double(overallExpected)
+        overallFieldRecall: overallExpected == 0 ? 0 : Double(overallHit) / Double(overallExpected),
+        extraction: ExtractionStat(
+            fieldRecall: extractionRecall,
+            overallFieldRecall: extractionExpected == 0 ? 0 : Double(extractionHit) / Double(extractionExpected),
+            overallExpected: extractionExpected,
+            overallHit: extractionHit,
+            correctionCount: correctionCount,
+            cardsFlaggedForReview: cardsFlaggedForReview
+        )
     )
 
     let failures = perCard.filter { card in

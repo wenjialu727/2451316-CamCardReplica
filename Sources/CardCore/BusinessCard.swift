@@ -8,8 +8,10 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
     public var name: String
     public var company: String
     public var jobTitle: String
+    public var department: String
     public var mobile: String
     public var phone: String
+    public var fax: String
     public var email: String
     public var website: String
     public var address: String
@@ -24,8 +26,10 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
         name: String = "",
         company: String = "",
         jobTitle: String = "",
+        department: String = "",
         mobile: String = "",
         phone: String = "",
+        fax: String = "",
         email: String = "",
         website: String = "",
         address: String = "",
@@ -39,8 +43,10 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
         self.name = name
         self.company = company
         self.jobTitle = jobTitle
+        self.department = department
         self.mobile = mobile
         self.phone = phone
+        self.fax = fax
         self.email = email
         self.website = website
         self.address = address
@@ -67,7 +73,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
 
     /// True when no meaningful content exists on the card (search and UI edge cases).
     public var isEmpty: Bool {
-        [name, company, jobTitle, mobile, phone, email, website, address, notes]
+        [name, company, jobTitle, department, mobile, phone, fax, email, website, address, notes]
             .allSatisfy { Self.trimmed($0).isEmpty }
             && tags.isEmpty
             && originalImageFileName == nil
@@ -76,7 +82,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
 
     /// Fields participating in search (deterministic contract, see CardSearch).
     public var searchableFields: [String] {
-        [name, company, jobTitle, mobile, phone, email]
+        [name, company, jobTitle, department, mobile, phone, email]
     }
 
     private static func trimmed(_ value: String) -> String {

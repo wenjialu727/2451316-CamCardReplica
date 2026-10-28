@@ -3,15 +3,20 @@ import SwiftUI
 
 /// Scan entry point (Feature 2): photo library import is live (W3); camera
 /// capture requires a physical device and is wired at the W3 device pass.
-/// Import runs the full Vision pipeline (detect → correct → OCR) and shows the
-/// raw intermediate result (T05 → T06/T07).
+/// Import runs the full pipeline — detect → correct → OCR (W3) → structured
+/// extraction (W4) — and presents the confirmation page (Feature 6, T11)
+/// instead of writing anything to the repository automatically.
 struct ScanEntryView: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var importItem: PhotosPickerItem?
     @State private var processedResult: CardScanPipelineResult?
-    @State private var showResult = false
+    @State private var extraction: FieldExtractionResult?
+    @State private var showConfirm = false
     @State private var isProcessing = false
     @State private var showInfoAlert = false
     @State private var errorMessage: String?
+
+    private let extractor = CardFieldExtractor()
 
     var body: some View {
         VStack(spacing: 24) {
@@ -54,13 +59,24 @@ struct ScanEntryView: View {
         .padding()
         .navigationTitle("扫描名片")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showResult) {
-            if let processedResult {
-                ScanResultView(result: processedResult)
+        .navigationDestination(isPresented: $showConfirm) {
+            if let processedResult, let extraction {
+                ScanConfirmView(result: processedResult, extraction: extraction) {
+                    // Pop the confirm page first, then this entry page.
+                    dismiss()
+                }
             }
         }
         .onChange(of: importItem) { _, item in
             Task { await loadAndProcess(item) }
+        }
+        .onAppear {
+            // UI-test injection: -uiTestConfirmFlow drives the real confirm
+            // flow end to end (review → edit → save → holder) without the
+            // system photo picker.
+            if ProcessInfo.processInfo.arguments.contains("-uiTestConfirmFlow") {
+                injectConfirmFlow()
+            }
         }
         .alert("相机不可用", isPresented: $showInfoAlert) {
             Button("好") {}
@@ -91,10 +107,56 @@ struct ScanEntryView: View {
             // A dedicated queue is a W3-device refinement.
             let result = try CardVisionService().process(cgImage: cgImage)
             processedResult = result
+            extraction = extractor.extract(from: result.ocr)
             importItem = nil // allow re-importing the same photo later
-            showResult = true
+            showConfirm = true
         } catch {
             errorMessage = "识别失败：\(error.localizedDescription)"
         }
+    }
+
+    // MARK: - UI-test injection (not reachable in production)
+
+    /// Feeds a fixed OCR sample through the real extractor so the confirmation
+    /// page exercises the production classification path end to end.
+    private func injectConfirmFlow() {
+        guard processedResult == nil else { return }
+        let ocr = OcrResult(lines: [
+            OcrResult.Line(text: "华诚科技", confidence: 0.97, normalizedRect: rect(y: 0.9)),
+            OcrResult.Line(text: "王建国", confidence: 0.95, normalizedRect: rect(y: 0.82)),
+            OcrResult.Line(text: "技术总监", confidence: 0.93, normalizedRect: rect(y: 0.74)),
+            OcrResult.Line(text: "部门 研发中心", confidence: 0.91, normalizedRect: rect(y: 0.66)),
+            OcrResult.Line(text: "手机 +86-138-0000-1234", confidence: 0.92, normalizedRect: rect(y: 0.58)),
+            OcrResult.Line(text: "邮箱 wang.jianguo@huacheng-tech.example.com", confidence: 0.9, normalizedRect: rect(y: 0.5)),
+            OcrResult.Line(text: "网址 www.huacheng-tech.example.com", confidence: 0.89, normalizedRect: rect(y: 0.42)),
+            OcrResult.Line(text: "地址 上海市浦东新区世纪大道1000号", confidence: 0.88, normalizedRect: rect(y: 0.34)),
+        ])
+        let placeholder = Self.placeholderImage()
+        let result = CardScanPipelineResult(
+            original: placeholder,
+            corrected: placeholder,
+            ocr: ocr,
+            cardRect: nil
+        )
+        processedResult = result
+        extraction = extractor.extract(from: ocr)
+        showConfirm = true
+    }
+
+    private func rect(y: Double) -> OcrResult.NormalizedRect {
+        OcrResult.NormalizedRect(x: 0.05, y: y, width: 0.9, height: 0.05)
+    }
+
+    private static func placeholderImage() -> CGImage {
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        guard let context = CGContext(
+            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            fatalError("cannot create 1x1 CGContext")
+        }
+        context.setFillColor(CGColor(red: 0.9, green: 0.9, blue: 0.92, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
+        return context.makeImage() ?? CGImage(width: 1, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 4, space: colorSpace, bitmapInfo: .premultipliedLast, provider: CGDataProvider(data: Data([220, 220, 224, 255]) as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 }

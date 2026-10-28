@@ -1,0 +1,162 @@
+import SwiftUI
+
+/// W4 confirmation page (Feature 6, T11): the user reviews and corrects the
+/// extracted fields before anything is persisted. Shows the captured card, the
+/// raw OCR intermediate state (T07) and per-field provenance (source line +
+/// confidence), highlighting fields flagged for review. Save persists only the
+/// confirmed draft; cancel discards it.
+struct ScanConfirmView: View {
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var model: ScanConfirmViewModel
+    @State private var showErrorAlert = false
+    @State private var showRawOCR = false
+
+    /// Called after a successful save so the scan entry layer can also pop.
+    let onSaved: () -> Void
+
+    init(result: CardScanPipelineResult, extraction: FieldExtractionResult, onSaved: @escaping () -> Void) {
+        _model = StateObject(wrappedValue: ScanConfirmViewModel(
+            extraction: extraction,
+            ocr: result.ocr,
+            repository: AppDependencies.repository
+        ))
+        self.result = result
+        self.onSaved = onSaved
+    }
+
+    private let result: CardScanPipelineResult
+
+    var body: some View {
+        Form {
+            Section("识别结果") {
+                HStack(spacing: 12) {
+                    imageThumbnail(result.original, label: "原图")
+                    if result.cardRect != nil {
+                        imageThumbnail(result.corrected, label: "矫正后")
+                    } else {
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color(.secondarySystemBackground))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 90)
+                            .overlay(Text("未检测到名片区域").font(.caption).foregroundStyle(.tertiary))
+                    }
+                }
+
+                if !model.reviewFields.isEmpty {
+                    Label("\(model.reviewFields.count) 个字段待复核", systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("reviewBanner")
+                }
+
+                Button {
+                    showRawOCR = true
+                } label: {
+                    Label("查看原始 OCR 输出（中间态）", systemImage: "doc.text.magnifyingglass")
+                }
+                .accessibilityIdentifier("showRawOCR")
+            }
+
+            Section("基本信息") {
+                confirmField("姓名", key: .name, text: $model.draftName)
+                confirmField("公司", key: .company, text: $model.draftCompany)
+                confirmField("职位", key: .jobTitle, text: $model.draftJobTitle)
+                confirmField("部门", key: .department, text: $model.draftDepartment)
+            }
+
+            Section("联系方式") {
+                confirmField("手机", key: .mobile, text: $model.draftMobile)
+                confirmField("电话", key: .phone, text: $model.draftPhone)
+                confirmField("传真", key: .fax, text: $model.draftFax)
+                confirmField("邮箱", key: .email, text: $model.draftEmail)
+                confirmField("网址", key: .website, text: $model.draftWebsite)
+                confirmField("地址", key: .address, text: $model.draftAddress)
+            }
+
+            Section("备注") {
+                TextField("备注", text: $model.draftNotes, axis: .vertical)
+                    .accessibilityIdentifier("confirmNotes")
+            }
+
+            if model.hasUnmatchedLines {
+                Section("未能归类的内容") {
+                    Text(model.unmatchedLines.joined(separator: "、"))
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+
+            Section {
+                Button("保存到名片夹") {
+                    Task { await saveAndDismiss() }
+                }
+                .frame(maxWidth: .infinity)
+                .disabled(!model.canSave || model.isSaving)
+                .accessibilityIdentifier("confirmSave")
+
+                Button("取消", role: .cancel) {
+                    dismiss()
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("confirmCancel")
+            }
+        }
+        .navigationTitle("确认名片信息")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showRawOCR) {
+            ScanResultView(result: result)
+        }
+        .alert("无法保存", isPresented: $showErrorAlert) {
+            Button("好") {
+                model.dismissError()
+            }
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+        .onChange(of: model.errorMessage) { _, newValue in
+            showErrorAlert = newValue != nil
+        }
+    }
+
+    private func imageThumbnail(_ image: CGImage, label: String) -> some View {
+        VStack(spacing: 4) {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
+                .frame(height: 90)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func confirmField(_ label: String, key: FieldKey, text: Binding<String>) -> some View {
+        let needsReview = model.reviewFields.contains { $0.key == key }
+        let source = model.reviewFields.first { $0.key == key }
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                if needsReview {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+                TextField(label, text: text)
+                    .accessibilityIdentifier("confirm_\(key.rawValue)")
+            }
+            if let source {
+                Text("识别自「\(source.sourceLine)」· 置信度 \(String(format: "%.2f", source.confidence))")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+
+    private func saveAndDismiss() async {
+        if await model.save() {
+            onSaved()
+            dismiss()
+        }
+    }
+}

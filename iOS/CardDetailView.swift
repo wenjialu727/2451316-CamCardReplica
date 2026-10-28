@@ -112,8 +112,10 @@ struct CardDetailView: View {
             FieldRow(label: "姓名", value: model.card.name, identifier: "detailName")
             FieldRow(label: "公司", value: model.card.company, identifier: "detailCompany")
             FieldRow(label: "职位", value: model.card.jobTitle, identifier: "detailJobTitle")
+            FieldRow(label: "部门", value: model.card.department, identifier: "detailDepartment")
             FieldRow(label: "手机", value: model.card.mobile, identifier: "detailMobile", action: callAction(for: model.card.mobile))
             FieldRow(label: "电话", value: model.card.phone, identifier: "detailPhone", action: callAction(for: model.card.phone))
+            FieldRow(label: "传真", value: model.card.fax, identifier: "detailFax", action: callAction(for: model.card.fax))
             FieldRow(label: "邮箱", value: model.card.email, identifier: "detailEmail", action: mailAction(for: model.card.email))
             FieldRow(label: "网址", value: model.card.website, identifier: "detailWebsite", action: webAction(for: model.card.website))
             FieldRow(label: "地址", value: model.card.address, identifier: "detailAddress")
@@ -168,10 +170,12 @@ struct CardDetailView: View {
                 TextField("姓名", text: $model.draftName).accessibilityIdentifier("editName")
                 TextField("公司", text: $model.draftCompany).accessibilityIdentifier("editCompany")
                 TextField("职位", text: $model.draftJobTitle).accessibilityIdentifier("editJobTitle")
+                TextField("部门", text: $model.draftDepartment).accessibilityIdentifier("editDepartment")
             }
             Section("联系方式") {
                 TextField("手机", text: $model.draftMobile).accessibilityIdentifier("editMobile")
                 TextField("电话", text: $model.draftPhone).accessibilityIdentifier("editPhone")
+                TextField("传真", text: $model.draftFax).accessibilityIdentifier("editFax")
                 TextField("邮箱", text: $model.draftEmail).accessibilityIdentifier("editEmail")
                 TextField("网址", text: $model.draftWebsite).accessibilityIdentifier("editWebsite")
                 TextField("地址", text: $model.draftAddress).accessibilityIdentifier("editAddress")

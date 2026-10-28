@@ -3,10 +3,13 @@ import XCTest
 final class CardReplicaUITests: XCTestCase {
 
     @MainActor
-    private func launch(seeded: Bool = false) -> XCUIApplication {
+    private func launch(seeded: Bool = false, confirmFlow: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         if seeded {
             app.launchArguments.append("-uiTestSeededCards")
+        }
+        if confirmFlow {
+            app.launchArguments.append("-uiTestConfirmFlow")
         }
         app.launch()
         return app
@@ -76,5 +79,38 @@ final class CardReplicaUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["王建国"].waitForExistence(timeout: 2))
+    }
+
+    // T11 (confirm flow) — review → save lands the confirmed card in the holder.
+    @MainActor
+    func testConfirmFlowSavesCardToHolder() {
+        let app = launch(confirmFlow: true)
+        // The confirm page is pushed automatically by the test injection.
+        let saveButton = app.buttons["confirmSave"]
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["确认名片信息"].exists)
+
+        // Confirm the extracted name is shown in the editable field.
+        let nameField = app.textFields["confirm_name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5))
+
+        // Save → both pushed pages pop → the card appears in the holder.
+        saveButton.tap()
+        let row = app.buttons["cardRow_王建国"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["名片夹"].exists)
+    }
+
+    // T11 (confirm flow) — cancel discards the extraction, nothing is saved.
+    @MainActor
+    func testConfirmFlowCancelDiscardsNothing() {
+        let app = launch(confirmFlow: true)
+        let cancelButton = app.buttons["confirmCancel"]
+        XCTAssertTrue(cancelButton.waitForExistence(timeout: 5))
+
+        cancelButton.tap()
+        // Back on the scan entry page; the holder is still empty.
+        XCTAssertTrue(app.navigationBars["扫描名片"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["cardRow_王建国"].exists)
     }
 }

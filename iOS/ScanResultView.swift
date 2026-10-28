@@ -2,7 +2,8 @@ import SwiftUI
 
 /// OCR result preview (W3): shows the original, the perspective-corrected card
 /// and the raw recognized text with confidence — the Feature 4 intermediate
-/// state (T07). Field extraction and save arrive in W4 (Features 5-7).
+/// state (T07). Reached from the W4 confirmation page to inspect the raw OCR
+/// before the user confirms the structured fields (T08/T11).
 struct ScanResultView: View {
     let result: CardScanPipelineResult
 
@@ -44,7 +45,7 @@ struct ScanResultView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
 
-                Text("字段提取与保存将在下一步（W4）接入")
+                Text("此页为识别中间态；返回上一页可修正字段并保存到名片夹")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
