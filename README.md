@@ -13,6 +13,8 @@
 
 | 路径 | 内容 |
 |---|---|
+| `AGENTS.md` | **Codex / AI 助手无缝衔接手册（第一入口）**：项目定位、已完状态、下一步 W5/W6、工程约定、本机环境、命令手册、常见坑 |
+| `PROJECT_RULES.md` | 工程规则（黑盒红线、SDD 纪律、核心库边界） |
 | `docs/spec.md` | 项目主规格：黑盒定义、参考环境、10 个功能点行为契约、数据模型、评估标准 |
 | `docs/reference-test-suite.md` | 参考测试套件 T01–T20（Given/When/Then 可执行化） |
 | `docs/黑盒观察记录.md` | CamCard 黑盒观察记录与无 iPhone 替代观察方案 |
@@ -20,11 +22,14 @@
 | `docs/UI验收清单.md` | 人工 UI 验收清单 |
 | `docs/验证报告.md` | 真实构建/测试/CLI 验证记录（分项、留待验证项） |
 | `docs/SDD流程说明.md` | OpenSpec 提案→应用→归档工作流与 TRAE 用法 |
-| `openspec/` | OpenSpec 主规格与活动变更（`build-card-holder-skeleton`） |
-| `Sources/CardCore/` | 独立核心库：模型、仓库、搜索、校验、Mock（App 与 swift test 共用同一份源文件） |
+| `openspec/` | OpenSpec 主规格与活动变更（`build-card-holder-skeleton` / `build-capture-and-ocr` / `build-field-extraction-and-confirm`） |
+| `Sources/CardCore/` | 独立核心库：模型、仓库、搜索、校验、Mock、字段提取器、确认流 ViewModel（App 与 swift test 共用同一份源文件） |
+| `Sources/CardVision/` | Vision 管线（区域检测/矫正/OCR，CGImage 双平台） |
+| `Sources/CardDatasetEvaluator/` | 40 张数据集评估器（双口径输出） |
 | `Tests/CardCoreTests/` | 核心单元测试（`swift test` 入口，Package.swift） |
 | `iOS/` | SwiftUI App Target：MVVM 视图与视图模型 |
 | `UITests/` | Xcode UI 测试（模拟器执行） |
+| `scripts/` | 本机（Windows）工具脚本：push_via_api.py（REST 推送）、verify_project.py（静态校验）、verify_dataset.py、patch_pbxproj_w4.py、compare_tree.py |
 | `dataset/` | 40 张虚构名片数据集 + Ground Truth + 渲染脚本（v2，W3 扩充） |
 
 ## 立即运行（实验室 macOS）
