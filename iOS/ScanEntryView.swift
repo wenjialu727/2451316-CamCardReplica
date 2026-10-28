@@ -79,14 +79,10 @@ struct ScanEntryView: View {
             // flow end to end (review → edit → save → holder) without the
             // system photo picker. Delay one runloop tick so the pushed entry
             // page finishes its transition before we push the confirm page.
-            let injected = ProcessInfo.processInfo.arguments.contains("-uiTestConfirmFlow")
-            print("[ScanEntryView] onAppear injected=\(injected)")
-            if injected {
+            if ProcessInfo.processInfo.arguments.contains("-uiTestConfirmFlow") {
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 300_000_000)
-                    print("[ScanEntryView] injecting confirm flow")
                     injectConfirmFlow()
-                    print("[ScanEntryView] injected showConfirm=\(showConfirm)")
                 }
             }
         }

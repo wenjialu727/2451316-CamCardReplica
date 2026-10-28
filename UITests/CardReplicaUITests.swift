@@ -89,9 +89,6 @@ final class CardReplicaUITests: XCTestCase {
         app.buttons["scanEntry"].tap()
         let saveButton = app.buttons["confirmSave"]
         XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
-        if !saveButton.exists {
-            print("UI tree on confirm-save timeout: \(app.debugDescription.prefix(4000))")
-        }
         XCTAssertTrue(app.navigationBars["确认名片信息"].exists)
 
         // Confirm the extracted name is shown in the editable field.

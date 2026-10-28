@@ -64,11 +64,16 @@ npx --no-install openspec validate --all --strict
 
 OpenSpec 固定为 1.13.2，与课程案例一致。
 
-## 当前状态（2026-10-26）
+## 当前状态（2026-10-28）
 
-- 已完成：W1 规格层（spec.md、测试套件、数据集与 Ground Truth v2 共 40 张）+ W2 工程骨架（CardCore、名片夹首页、详情页、扫描入口、单测与 UI 测试）+ W3 规格增量与 Vision 管线（区域检测/矫正/OCR，CGImage 双平台版）+ GitHub Actions CI 全绿（run 40288643679：swift build、swift test、40 张数据集 Vision 实测、模拟器 UI 测试 T01/T02/T12/T13/T17 全部通过）。
-- 40 张实测结论：总体字段召回 89.6%（356/397），平均行置信度 0.647，Vision 终锁为 OCR 主引擎（ML Kit 备选）；合成全幅数据集矩形检测率 0%（卡片铺满画面无边界可检），透视矫正路径待真机实拍照片触发。评估报告见 evaluation-report.json（本地）与 CI artifact vision-evaluation。
-- 待办：相机真机拍摄验证（真机待测项）、OpenSpec CLI 严格校验（实验室/CI 补充）、W4 字段提取与人工校验、W5 持久化与导出、W6 100% 验收与回归。
+- 已完成：
+  - W1 规格层：spec.md、参考测试套件、黑盒观察记录、数据集与 Ground Truth v2（40 张）。
+  - W2 工程骨架：CardCore（模型/仓库/搜索/校验）、名片夹首页、详情页、扫描入口、单测与 UI 测试。
+  - W3 Vision 管线：区域检测/透视矫正/OCR（CGImage 双平台，SwiftPM 与 iOS target 共用）+ OpenSpec 变更 `build-capture-and-ocr`。
+  - W4 结构化提取与人工校验（Features 5/6，T08–T11）：`CardFieldExtractor`（标签剥离→值形态分桶→语义关键词→词典纠错，先纠错后分类）、`ScanConfirmViewModel`/`ScanConfirmView`（草稿字段、待复核高亮、来源行/置信度、未归类行、底部固定保存/取消操作栏）、数据模型扩展 department/fax、评估器双口径、OpenSpec 变更 `build-field-extraction-and-confirm`。
+  - CI：GitHub Actions 五阶段（swift build → swift test → 40 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试）全绿。
+- 40 张实测双口径（W4，评估器输出 evaluation-report.json 与 CI artifact vision-evaluation）：OCR 基线字段召回 89.6%（223/249）→ 提取后 91.2%（227/249），词典纠错命中 15 次，40 张全部进入人工复核（平均行置信度 0.647 < 0.7 阈值）；平均行置信度 0.647，Vision 维持终锁（OCR 主引擎、离线内置）。
+- 待办：相机真机拍摄验证（真机待测项，矩形检测/透视矫正/权限弹窗）、OpenSpec CLI 严格校验（实验室/CI 补充）、W5 持久化与导出、W6 100% 验收与回归。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 
 ## 依据的课程材料
