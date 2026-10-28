@@ -94,18 +94,21 @@ public struct CardFieldExtractor: Sendable {
         var unmatched: [String] = []
 
         for line in lines {
-            let classified = classify(line.text, confidence: line.confidence)
+            // Correct BEFORE classification so OCR confusions ("技术总脂" for
+            // 技术总监, "世纪大首" for 世纪大道) are classified correctly, not
+            // just patched after the fact. The raw line is kept as provenance.
+            let preCorrected = applyCorrections(line.text, warnings: &warnings)
+            let classified = classify(preCorrected, confidence: line.confidence)
             switch classified {
             case .field(let key, let rawValue):
-                let corrected = applyCorrections(rawValue, warnings: &warnings)
-                let value = normalizeFieldValue(key, corrected)
+                let value = normalizeFieldValue(key, rawValue)
                 guard !value.isEmpty else { continue }
                 merge(
                     field: key,
                     value: value,
                     sourceLine: line.text,
                     confidence: line.confidence,
-                    wasCorrected: corrected != rawValue,
+                    wasCorrected: preCorrected != line.text,
                     into: &fields
                 )
             case .unmatched:

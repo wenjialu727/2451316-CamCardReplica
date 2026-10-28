@@ -48,11 +48,11 @@ final class BusinessCardTests: XCTestCase {
 
     func testSearchableFieldsCoverSearchContract() {
         let card = TestSupport.card(
-            name: "王建国", company: "华诚科技", jobTitle: "技术总监",
+            name: "王建国", company: "华诚科技", jobTitle: "技术总监", department: "研发中心",
             mobile: "+86-138-0000-1234", email: "wang.jianguo@huacheng-tech.example.com"
         )
         XCTAssertEqual(card.searchableFields, [
-            "王建国", "华诚科技", "技术总监", "+86-138-0000-1234", "",
+            "王建国", "华诚科技", "技术总监", "研发中心", "+86-138-0000-1234", "",
             "wang.jianguo@huacheng-tech.example.com"
         ])
     }
