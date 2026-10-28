@@ -77,9 +77,13 @@ struct ScanEntryView: View {
         .onAppear {
             // UI-test injection: -uiTestConfirmFlow drives the real confirm
             // flow end to end (review → edit → save → holder) without the
-            // system photo picker.
+            // system photo picker. Delay one runloop tick so the pushed entry
+            // page finishes its transition before we push the confirm page.
             if ProcessInfo.processInfo.arguments.contains("-uiTestConfirmFlow") {
-                injectConfirmFlow()
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    injectConfirmFlow()
+                }
             }
         }
         .alert("相机不可用", isPresented: $showInfoAlert) {
