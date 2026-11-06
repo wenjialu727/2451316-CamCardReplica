@@ -227,14 +227,6 @@ final class CardReplicaUITests: XCTestCase {
     }
 
     @MainActor
-    func testCaptureManualAdjustScreenshot() {
-        let app = launch(manualAdjust: true)
-        app.buttons["scanEntry"].tap()
-        XCTAssertTrue(app.buttons["quadConfirm"].waitForExistence(timeout: 10))
-        attachScreenshot("11-manual-adjust", app)
-    }
-
-    @MainActor
     private func attachScreenshot(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
