@@ -1,0 +1,51 @@
+# Card Holder Specification (Delta)
+
+## Purpose
+ADDED 增量契约：名片夹首页（Feature 1）。
+
+## ADDED Requirements
+### Requirement: Card list
+名片夹 SHALL 按插入顺序展示名片列表，每行显示姓名（或公司回退）、职位与公司的摘要行，以及邮箱（如有）。
+
+#### Scenario: Seeded list rendering
+- **WHEN** 名片夹含已保存名片
+- **THEN** 列表按插入顺序显示摘要行，点击进入详情页
+
+### Requirement: Empty state
+首次启动或无名片时，名片夹 SHALL 显示空态（引导扫描），而非空白页（T01）。
+
+#### Scenario: First launch
+- **WHEN** 全新应用首次进入名片夹
+- **THEN** 显示空态提示与扫描入口，不显示任何名片条目
+
+### Requirement: Scan entry
+名片夹 SHALL 提供扫描入口，点击进入扫描页（T02），且可从扫描页返回。
+
+#### Scenario: Enter scanner
+- **WHEN** 点击扫描入口
+- **THEN** 进入扫描页并可返回名片夹
+
+### Requirement: Search
+名片夹 SHALL 支持按 name、company、jobTitle、mobile、phone、email 搜索（T15）：大小写不敏感、去首尾空白、多词 AND 语义。
+
+#### Scenario: Search by company
+- **WHEN** 输入公司关键词
+- **THEN** 列表过滤为匹配的名片
+
+#### Scenario: Empty query
+- **WHEN** 搜索框为空
+- **THEN** 显示全部名片
+
+### Requirement: Add reflects immediately
+保存名片后 SHALL 立即可见地出现在名片夹列表（T12）。
+
+#### Scenario: Save then return
+- **WHEN** 保存一张新名片并返回名片夹
+- **THEN** 新名片立即出现在列表
+
+### Requirement: Delete reflects immediately
+删除名片后 SHALL 立即从列表消失（T17）。
+
+#### Scenario: Delete then return
+- **WHEN** 删除一张名片并返回名片夹
+- **THEN** 该名片不再出现在列表
