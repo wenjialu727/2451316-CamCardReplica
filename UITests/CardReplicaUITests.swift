@@ -3,7 +3,7 @@ import XCTest
 final class CardReplicaUITests: XCTestCase {
 
     @MainActor
-    private func launch(seeded: Bool = false, confirmFlow: Bool = false, persistentStoreDir: String? = nil) -> XCUIApplication {
+    private func launch(seeded: Bool = false, confirmFlow: Bool = false, persistentStoreDir: String? = nil, manualAdjust: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         if seeded {
             app.launchArguments.append("-uiTestSeededCards")
@@ -14,6 +14,9 @@ final class CardReplicaUITests: XCTestCase {
         if let dir = persistentStoreDir {
             app.launchArguments.append("-uiTestPersistentStore")
             app.launchEnvironment["UITEST_STORE_DIR"] = dir
+        }
+        if manualAdjust {
+            app.launchArguments.append("-uiTestManualAdjust")
         }
         app.launch()
         return app
@@ -162,31 +165,71 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(relaunched.buttons["cardRow_王建国"].waitForExistence(timeout: 5))
     }
 
-    // 截图采集（仅供人工界面验收，CI 导出 ui-screenshots artifact；不断言业务逻辑）。
+    // 截图采集（仅供人工界面验收，CI 导出 ui-screenshots artifact）。
     @MainActor
     func testCaptureScreenshotsForReview() {
-        let empty = launch()
-        XCTAssertTrue(empty.staticTexts["名片夹为空"].waitForExistence(timeout: 5))
-        attachScreenshot("01-card-holder-empty", empty)
+        var app = launch()
+        XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: 5))
+        attachScreenshot("01-card-holder-empty", app)
 
-        let seeded = launch(seeded: true)
-        XCTAssertTrue(seeded.buttons["cardRow_王建国"].firstMatch.waitForExistence(timeout: 5))
-        attachScreenshot("02-card-holder-seeded", seeded)
+        app = launch(seeded: true)
+        XCTAssertTrue(app.buttons["cardRow_王建国"].firstMatch.waitForExistence(timeout: 5))
+        attachScreenshot("02-card-holder-seeded", app)
 
-        seeded.buttons["cardRow_王建国"].firstMatch.tap()
-        XCTAssertTrue(seeded.descendants(matching: .any)["detailName"].waitForExistence(timeout: 5))
-        attachScreenshot("03-card-detail", seeded)
+        let searchField = app.searchFields.firstMatch
+        if searchField.waitForExistence(timeout: 3) {
+            searchField.tap()
+            searchField.typeText("王建国")
+            attachScreenshot("03-card-holder-search", app)
+        }
 
-        seeded.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(seeded.buttons["scanEntry"].waitForExistence(timeout: 5))
-        seeded.buttons["scanEntry"].tap()
-        XCTAssertTrue(seeded.navigationBars["扫描名片"].waitForExistence(timeout: 5))
-        attachScreenshot("04-scan-entry", seeded)
+        app = launch(seeded: true)
+        XCTAssertTrue(app.buttons["cardRow_王建国"].firstMatch.waitForExistence(timeout: 5))
+        let chip = app.buttons["tagFilter_客户"].firstMatch
+        if chip.waitForExistence(timeout: 3) {
+            chip.tap()
+            attachScreenshot("04-card-holder-tag-filter", app)
+        }
 
-        let confirm = launch(confirmFlow: true, persistentStoreDir: tempStoreDir())
-        confirm.buttons["scanEntry"].tap()
-        XCTAssertTrue(confirm.buttons["confirmSave"].waitForExistence(timeout: 5))
-        attachScreenshot("05-scan-confirm", confirm)
+        app = launch(seeded: true)
+        let row = app.buttons["cardRow_王建国"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["detailName"].waitForExistence(timeout: 5))
+        attachScreenshot("05-card-detail", app)
+
+        app.buttons["editCard"].tap()
+        XCTAssertTrue(app.textFields["editName"].waitForExistence(timeout: 5))
+        attachScreenshot("06-card-detail-edit", app)
+
+        app.buttons["deleteCard"].tap()
+        if app.sheets.firstMatch.waitForExistence(timeout: 3) {
+            attachScreenshot("07-card-detail-delete-confirm", app)
+            app.sheets.buttons["取消"].tap()
+        }
+
+        app = launch(seeded: true)
+        XCTAssertTrue(app.buttons["cardRow_王建国"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["scanEntry"].tap()
+        XCTAssertTrue(app.navigationBars["扫描名片"].waitForExistence(timeout: 5))
+        attachScreenshot("08-scan-entry", app)
+
+        app = launch(confirmFlow: true, persistentStoreDir: tempStoreDir())
+        app.buttons["scanEntry"].tap()
+        XCTAssertTrue(app.buttons["confirmSave"].waitForExistence(timeout: 5))
+        attachScreenshot("09-scan-confirm", app)
+
+        app.buttons["showRawOCR"].tap()
+        XCTAssertTrue(app.navigationBars["识别结果"].waitForExistence(timeout: 5))
+        attachScreenshot("10-raw-ocr", app)
+    }
+
+    @MainActor
+    func testCaptureManualAdjustScreenshot() {
+        let app = launch(manualAdjust: true)
+        app.buttons["scanEntry"].tap()
+        XCTAssertTrue(app.buttons["quadConfirm"].waitForExistence(timeout: 5))
+        attachScreenshot("11-manual-adjust", app)
     }
 
     @MainActor

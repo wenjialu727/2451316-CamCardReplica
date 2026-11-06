@@ -102,6 +102,13 @@ struct ScanEntryView: View {
                     injectConfirmFlow()
                 }
             }
+            if ProcessInfo.processInfo.arguments.contains("-uiTestManualAdjust") {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    pendingManualImage = Self.placeholderImage()
+                    showManualAdjust = true
+                }
+            }
         }
         .alert("识别失败", isPresented: .init(
             get: { errorMessage != nil },
@@ -202,27 +209,17 @@ struct ScanEntryView: View {
         OcrResult.NormalizedRect(x: 0.05, y: y, width: 0.9, height: 0.05)
     }
 
-    private static func placeholderImage() -> CGImage {
+    private static func placeholderImage(width: Int = 720, height: Int = 440) -> CGImage {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
-        guard let context = CGContext(
-            data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-            space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else {
-            fatalError("cannot create 1x1 CGContext")
-        }
-        context.setFillColor(CGColor(red: 0.9, green: 0.9, blue: 0.92, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
-        if let snapshot = context.makeImage() {
-            return snapshot
-        }
         let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
-        guard let provider = CGDataProvider(data: Data([220, 220, 224, 255]) as CFData),
+        let pixels = Data(repeating: 226, count: width * height * 4)
+        guard let provider = CGDataProvider(data: pixels as CFData),
               let image = CGImage(
-                width: 1, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 4,
+                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                 space: colorSpace, bitmapInfo: bitmapInfo, provider: provider,
                 decode: nil, shouldInterpolate: false, intent: .defaultIntent
               ) else {
-            fatalError("cannot create 1x1 placeholder image")
+            fatalError("cannot create placeholder image")
         }
         return image
     }
