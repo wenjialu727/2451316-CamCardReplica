@@ -20,7 +20,7 @@
 | 概率性功能 | OCR 与字段识别，用固定数据集 + Ground Truth 做字段级评估 | docs/验证报告.md §5 |
 | 字段召回 | 某字段 GT 非空样本中被正确命中的比例 | FieldStat / evaluation-report.json |
 | 参考测试套件 | 作业定义的 T01–T20 可执行验收场景 | docs/reference-test-suite.md |
-| Ground Truth | 40 张合成名片的字段级标准答案 | dataset/ground_truth.json |
+| Ground Truth | 44 张合成名片的字段级标准答案 | dataset/ground_truth.json |
 | vCard / VCF | 联系人交换格式；W5 导出目标（Feature 10） | VCardBuilder（待建） |
 | SDD | 规格驱动开发：提案 → 应用 → 归档，Delta 合并主规格 | openspec/ |
 | 六维度等价 | UI/交互/状态/数据/异常/工作流六方面行为等价 | docs/spec.md §1 |

@@ -25,12 +25,12 @@
 | `openspec/` | OpenSpec 主规格与活动变更（`build-card-holder-skeleton` / `build-capture-and-ocr` / `build-field-extraction-and-confirm`） |
 | `Sources/CardCore/` | 独立核心库：模型、仓库、搜索、校验、Mock、字段提取器、确认流 ViewModel（App 与 swift test 共用同一份源文件） |
 | `Sources/CardVision/` | Vision 管线（区域检测/矫正/OCR，CGImage 双平台） |
-| `Sources/CardDatasetEvaluator/` | 40 张数据集评估器（双口径输出） |
+| `Sources/CardDatasetEvaluator/` | 44 张数据集评估器（双口径输出） |
 | `Tests/CardCoreTests/` | 核心单元测试（`swift test` 入口，Package.swift） |
 | `iOS/` | SwiftUI App Target：MVVM 视图与视图模型 |
 | `UITests/` | Xcode UI 测试（模拟器执行） |
 | `scripts/` | 本机（Windows）工具脚本：push_via_api.py（REST 推送）、verify_project.py（静态校验）、verify_dataset.py、patch_pbxproj_w4.py、compare_tree.py |
-| `dataset/` | 40 张虚构名片数据集 + Ground Truth + 渲染脚本（v2，W3 扩充） |
+| `dataset/` | 44 张虚构名片数据集 + Ground Truth + 渲染脚本（v3，W5 扩充检测样本） |
 
 ## 立即运行（实验室 macOS）
 
@@ -44,7 +44,7 @@ open CardReplica.xcodeproj
 
 # 3. 模拟器 UI 测试：Xcode 中选中 CardReplicaUITests，Command-U
 
-# 4. 40 张数据集 Vision 实测（无 Xcode 也可，纯 SwiftPM）
+# 4. 44 张数据集 Vision 实测（无 Xcode 也可，纯 SwiftPM）
 swift run CardDatasetEvaluator --dataset dataset/cards --ground-truth dataset/ground_truth.json --output evaluation-report.json
 ```
 
@@ -56,7 +56,7 @@ CI 是本机（Windows）无法编译 SwiftUI/Vision 时的**日常替代验证*
 
 1. `swift build`：CardCore + CardVision + CardDatasetEvaluator 编译通过
 2. `swift test`：CardCore 全部单元测试
-3. `swift run CardDatasetEvaluator`：40 张数据集 Vision 字段级召回/检测率/平均置信度统计，报告上传为 artifact（`vision-evaluation`）
+3. `swift run CardDatasetEvaluator`：44 张数据集 Vision 字段级召回/检测率/平均置信度统计，报告上传为 artifact（`vision-evaluation`）
 4. `xcodebuild build` + 模拟器 UI 测试（T01/T02/T12/T13/T17，CODE_SIGNING_ALLOWED=NO）
 
 流水线设计意图：CardVisionService 为 CGImage 输入（Foundation/CoreImage/CoreGraphics/Vision），iOS 与 macOS 共用同一份管线代码，因此 CI 在 macOS 上即可完成本机（Windows）无法做的编译、测试与 OCR 实测。相机真机拍摄仍无法在模拟器覆盖，属真机待测项（实验室 iPhone 或借用设备）。
@@ -74,13 +74,13 @@ OpenSpec 固定为 1.13.2，与课程案例一致。
 ## 当前状态（2026-11-06）
 
 - 已完成：
-  - W1 规格层：spec.md、参考测试套件、黑盒观察记录、数据集与 Ground Truth v2（40 张）。
+  - W1 规格层：spec.md、参考测试套件、黑盒观察记录、数据集与 Ground Truth v3（44 张）。
   - W2 工程骨架：CardCore（模型/仓库/搜索/校验）、名片夹首页、详情页、扫描入口、单测与 UI 测试。
   - W3 Vision 管线：区域检测/透视矫正/OCR（CGImage 双平台，SwiftPM 与 iOS target 共用）+ OpenSpec 变更 `build-capture-and-ocr`。
   - W4 结构化提取与人工校验（Features 5/6，T08–T11）：`CardFieldExtractor`（标签剥离→值形态分桶→语义关键词→词典纠错，先纠错后分类）、`ScanConfirmViewModel`/`ScanConfirmView`（草稿字段、待复核高亮、来源行/置信度、未归类行、底部固定保存/取消操作栏）、数据模型扩展 department/fax、评估器双口径、OpenSpec 变更 `build-field-extraction-and-confirm`。
   - W5 本地持久化与联系人导出（Features 9/10，T18/T19）：`JSONFileCardRepository`（Codable JSON 文件 + 原子写 + 损坏回退）、`CardImageStore`（原图/矫正图 PNG 落盘）、`VCardBuilder`（VCF 3.0 导出）、详情页导出入口与真实原图显示、`AppDependencies` 默认注入文件仓库、T18 杀进程重开 UI 测试、OpenSpec 变更 `build-persistence-and-export`。
-  - CI：GitHub Actions 五阶段（swift build → swift test → 40 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试）全绿。
-- 40 张实测双口径（W4，评估器输出 evaluation-report.json 与 CI artifact vision-evaluation）：OCR 基线字段召回 89.6%（223/249）→ 提取后 91.2%（227/249），词典纠错命中 15 次，40 张全部进入人工复核（平均行置信度 0.647 < 0.7 阈值）；平均行置信度 0.647，Vision 维持终锁（OCR 主引擎、离线内置）。
+  - CI：GitHub Actions 五阶段（swift build → swift test → 44 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试）全绿。
+- 44 张实测双口径（评估器输出 evaluation-report.json 与 CI artifact vision-evaluation）：OCR 基线字段召回 90.58%（250/276）→ 提取后 92.03%（254/276），词典纠错命中 15 次，44 张全部进入人工复核（平均行置信度 0.647 < 0.7 阈值）；矩形检测率 4/44（C41–C44 置于背景全部检出，透视矫正路径 CI 可验证），Vision 维持终锁（OCR 主引擎、离线内置）。
 - 待办：OpenSpec 四个变更归档（openspec archive，实验室/CI）、OpenSpec CLI 严格校验（实验室/CI 补充）、相机真机拍摄验证（真机待测项，矩形检测/透视矫正/权限弹窗）、W6 100% 验收与回归。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 
