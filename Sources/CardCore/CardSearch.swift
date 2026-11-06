@@ -3,7 +3,7 @@ import Foundation
 /// Single source of truth for search behavior (T15).
 /// Case-insensitive, whitespace-trimmed, token-AND matching: every token of the
 /// query must match at least one searchable field (name, company, jobTitle,
-/// mobile, phone, email). An empty query matches everything.
+/// department, mobile, phone, fax, email). An empty query matches everything.
 public enum CardSearch {
 
     public static func matches(_ card: BusinessCard, query: String) -> Bool {

@@ -58,8 +58,10 @@ BusinessCard
 ├── name: String
 ├── company: String
 ├── jobTitle: String
+├── department: String（W4 起）
 ├── mobile: String
 ├── phone: String
+├── fax: String（W4 起）
 ├── email: String
 ├── website: String
 ├── address: String
@@ -68,14 +70,14 @@ BusinessCard
 └── createdAt: Date
 ```
 
-可选扩展字段（规范预留，本期不要求）：department、fax、postalCode。
+已纳入（W4）：department、fax；仍预留：postalCode。
 
 ### 4.2 字段规则
 
 - 所有字段允许为空（名片可以缺字段，T09）；
 - 保存时不得自动填充空字段，不得编造不存在的信息；
 - 同一名片可含多个手机号/邮箱（多值，W4 前以 mobile/phone 分离承载；多邮箱需扩展时另行变更）；
-- 搜索索引字段：name、company、jobTitle、mobile、phone、email（大小写不敏感、去首尾空白）。
+- 搜索索引字段：name、company、jobTitle、department、mobile、phone、fax、email（大小写不敏感、去首尾空白）。
 
 ## 5. 功能规格（10 个功能点）
 
@@ -170,4 +172,4 @@ BusinessCard
 | OCR 引擎选择 | 准确率差异 | 已终锁：主选 iOS Vision（内置离线、无第三方依赖，VNDetectRectanglesRequest+VNRecognizeTextRequest 同框架闭环）；ML Kit 作备选对照保留。2026-10-26 经 CI（macOS）40 张数据集字段级实测：总体字段召回 89.6%（明细见 docs/验证报告.md §5）后锁定；合成全幅数据集矩形检测率为 0（卡片铺满画面无边界可检，透视矫正路径留待真机照片触发，见 §5 说明） |
 | Vision 中文语言校正限制 | 中文不支持 language correction/customWords（Apple 文档明确） | 人名/公司名等专有名词纠错放在 W4 字段提取层做规则/词典兜底，不依赖 OCR 引擎 |
 | 数据集规模 40 张（作业建议 30–50） | 覆盖面 | v2 已扩充至 40 张（新增旋转/低照度/英文竖版/双语竖版/最简缺字段） |
-| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）替代完成：swift build、swift test、40 张数据集实测、模拟器 UI 测试全绿（run 40288643679，2026-10-26）；相机真机拍摄仍属真机待测项 |
+| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）作日常替代验证完成：swift build、swift test、40 张数据集实测、模拟器 UI 测试全绿（run 40650975446，2026-10-28）；最终验收在实验室 macOS + 真机，相机真机拍摄仍属真机待测项 |

@@ -22,7 +22,7 @@ struct CardHolderView: View {
                 }
             }
             .navigationTitle("名片夹")
-            .searchable(text: $model.searchText, prompt: "搜索姓名、公司、职位、电话、邮箱")
+            .searchable(text: $model.searchText, prompt: "搜索姓名、公司、职位、部门、电话、邮箱")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink {

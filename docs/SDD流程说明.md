@@ -21,17 +21,15 @@ TRAE 聊天命令使用连字符（`/opsx-propose` 等）；CLI 命令写在终�
 - 任务可观察、可勾选：真实运行的测试与构建才能勾选；CLI/UI 验证受阻留待验证，不提前归档；
 - 禁止用改测试预期掩盖问题；禁止为本次需求擅自加未要求的范围。
 
-## 3. 后续增量规划（映射六周节奏）
+## 3. 增量规划（映射六周节奏）
 
-| 增量变更 | 周次 | 内容 |
+| 增量变更 | 周次 | 状态 |
 |---|---|---|
-| build-card-holder-skeleton | W1–W2 | 数据模型、仓库、名片夹首页、详情页、扫描入口、单测与 UI 测试（本轮交付） |
-| build-capture-and-detection | W3 | 相机/相册、区域检测、矫正 |
-| build-ocr | W3 | OCR 与中间态保存 |
-| build-field-extraction | W4 | 结构化提取（含不编造字段红线） |
-| build-verification | W4 | 人工校验与保存闭环 |
+| build-card-holder-skeleton | W1–W2 | 已完成（数据模型、仓库、名片夹首页、详情页、扫描入口、单测与 UI 测试；待归档） |
+| build-capture-and-ocr | W3 | 已完成（相机入口/相册导入、区域检测、透视矫正、OCR 中间态；待归档） |
+| build-field-extraction-and-confirm | W4 | 已完成（结构化提取、词典纠错、人工确认闭环；待归档） |
 | build-persistence-and-export | W5 | 本地持久化、VCF/通讯录导出 |
-| final-acceptance | W6 | T01–T20 全通过、误差分析、回归、归档 |
+| final-acceptance | W6 | T01–T20 全通过、误差分析、回归、openspec archive 与严格校验 |
 
 ## 4. 常用命令
 

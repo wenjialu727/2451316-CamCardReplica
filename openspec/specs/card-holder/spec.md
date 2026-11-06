@@ -26,7 +26,7 @@
 - **THEN** 进入扫描页并可返回名片夹
 
 ### Requirement: Search
-名片夹 SHALL 支持按 name、company、jobTitle、mobile、phone、email 搜索（T15）：大小写不敏感、去首尾空白、多词 AND 语义。
+名片夹 SHALL 支持按 name、company、jobTitle、department、mobile、phone、fax、email 搜索（T15）：大小写不敏感、去首尾空白、多词 AND 语义。
 
 #### Scenario: Search by company
 - **WHEN** 输入公司关键词

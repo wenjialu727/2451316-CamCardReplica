@@ -5,7 +5,7 @@
 
 ## Requirements
 ### Requirement: BusinessCard record
-系统 SHALL 以结构化 BusinessCard 记录保存名片，包含 id、name、company、jobTitle、mobile、phone、email、website、address、tags、notes、originalImageFileName、processedImageFileName、createdAt。
+系统 SHALL 以结构化 BusinessCard 记录保存名片，包含 id、name、company、jobTitle、department、mobile、phone、fax、email、website、address、tags、notes、originalImageFileName、processedImageFileName、createdAt。
 
 #### Scenario: Record creation
 - **WHEN** 创建一张名片记录

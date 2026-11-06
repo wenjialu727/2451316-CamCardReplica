@@ -48,7 +48,9 @@ open CardReplica.xcodeproj
 swift run CardDatasetEvaluator --dataset dataset/cards --ground-truth dataset/ground_truth.json --output evaluation-report.json
 ```
 
-## CI（GitHub Actions，无需实验室 Mac 也能全量验证）
+## CI（GitHub Actions，日常替代验证）
+
+CI 是本机（Windows）无法编译 SwiftUI/Vision 时的**日常替代验证**手段，**不替代最终验收**；最终验收（T01–T20、UI Golden Test、真机相机拍摄）在实验室 macOS（Xcode + iOS Simulator）+ iPhone 完成。
 
 推送 `main`/`master` 后自动触发 `.github/workflows/ci.yml`（macos-15 runner，Xcode 16）：
 
@@ -78,7 +80,7 @@ OpenSpec 固定为 1.13.2，与课程案例一致。
   - W4 结构化提取与人工校验（Features 5/6，T08–T11）：`CardFieldExtractor`（标签剥离→值形态分桶→语义关键词→词典纠错，先纠错后分类）、`ScanConfirmViewModel`/`ScanConfirmView`（草稿字段、待复核高亮、来源行/置信度、未归类行、底部固定保存/取消操作栏）、数据模型扩展 department/fax、评估器双口径、OpenSpec 变更 `build-field-extraction-and-confirm`。
   - CI：GitHub Actions 五阶段（swift build → swift test → 40 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试）全绿。
 - 40 张实测双口径（W4，评估器输出 evaluation-report.json 与 CI artifact vision-evaluation）：OCR 基线字段召回 89.6%（223/249）→ 提取后 91.2%（227/249），词典纠错命中 15 次，40 张全部进入人工复核（平均行置信度 0.647 < 0.7 阈值）；平均行置信度 0.647，Vision 维持终锁（OCR 主引擎、离线内置）。
-- 待办：相机真机拍摄验证（真机待测项，矩形检测/透视矫正/权限弹窗）、OpenSpec CLI 严格校验（实验室/CI 补充）、W5 持久化与导出、W6 100% 验收与回归。
+- 待办：OpenSpec 三个变更归档（openspec archive，实验室/CI）、OpenSpec CLI 严格校验（实验室/CI 补充）、相机真机拍摄验证（真机待测项，矩形检测/透视矫正/权限弹窗）、W5 持久化与导出、W6 100% 验收与回归。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 
 ## 依据的课程材料

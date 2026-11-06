@@ -82,7 +82,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
 
     /// Fields participating in search (deterministic contract, see CardSearch).
     public var searchableFields: [String] {
-        [name, company, jobTitle, department, mobile, phone, email]
+        [name, company, jobTitle, department, mobile, phone, fax, email]
     }
 
     private static func trimmed(_ value: String) -> String {
