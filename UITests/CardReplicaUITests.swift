@@ -44,6 +44,16 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: 5))
     }
 
+    // T05（入口）— 扫描页提供相册导入与拍照入口；系统相册选择器本身留人工。
+    @MainActor
+    func testScanEntryShowsImportEntry() {
+        let app = launch()
+        app.buttons["scanEntry"].tap()
+        XCTAssertTrue(app.navigationBars["扫描名片"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["importButton"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["captureButton"].exists)
+    }
+
     // T12 (seeded) — a saved card appears in the holder.
     @MainActor
     func testSeededCardAppearsInHolder() {
@@ -66,6 +76,16 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any)["detailName"].label, "王建国")
         XCTAssertEqual(app.descendants(matching: .any)["detailCompany"].label, "华诚科技")
         XCTAssertEqual(app.descendants(matching: .any)["detailEmail"].label, "wang.jianguo@huacheng-tech.example.com")
+    }
+
+    // T19（入口）— 详情页提供导出入口；系统文件保存界面本身留人工（M17）。
+    @MainActor
+    func testDetailShowsExportEntry() {
+        let app = launch(seeded: true)
+        let row = app.buttons["cardRow_王建国"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.buttons["exportCard"].waitForExistence(timeout: 5))
     }
 
     // T17 — Delete removes the card from the list.

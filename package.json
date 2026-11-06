@@ -8,6 +8,6 @@
     "validate": "openspec validate --all --strict"
   },
   "dependencies": {
-    "openspec": "1.13.2"
+    "@fission-ai/openspec": "1.13.2"
   }
 }
