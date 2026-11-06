@@ -61,6 +61,23 @@ final class CardHolderViewModelTests: XCTestCase {
         XCTAssertTrue(sut.filteredCards.isEmpty)
     }
 
+    func testTagFilteringAndToggle() async {
+        let sut = makeSUT(seed: [
+            TestSupport.card(name: "甲", tags: ["客户"]),
+            TestSupport.card(name: "乙", tags: ["会议"]),
+            TestSupport.card(name: "丙", tags: ["客户", "会议"]),
+        ])
+        await sut.loadCards()
+        XCTAssertEqual(sut.allTags, ["会议", "客户"])
+
+        sut.toggleTag("客户")
+        XCTAssertEqual(sut.filteredCards.map(\.name), ["甲", "丙"])
+
+        sut.toggleTag("客户")
+        XCTAssertEqual(sut.filteredCards.count, 3)
+        XCTAssertNil(sut.selectedTag)
+    }
+
     func testDeleteMissingCardSurfacesError() async {
         let sut = makeSUT()
         await sut.deleteCard(id: UUID())

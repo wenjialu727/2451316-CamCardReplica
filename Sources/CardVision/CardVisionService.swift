@@ -11,6 +11,40 @@ import CoreImage.CIFilterBuiltins
 import Foundation
 import Vision
 
+/// Normalized card quadrilateral (0...1, origin bottom-left, matching Vision's
+/// convention). Lets the manual-adjust UI supply custom corners and keeps the
+/// pipeline deterministic without depending on Vision's read-only observation.
+public struct NormalizedQuad: Sendable, Equatable {
+    public var topLeft: CGPoint
+    public var topRight: CGPoint
+    public var bottomLeft: CGPoint
+    public var bottomRight: CGPoint
+
+    public init(topLeft: CGPoint, topRight: CGPoint, bottomLeft: CGPoint, bottomRight: CGPoint) {
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomLeft = bottomLeft
+        self.bottomRight = bottomRight
+    }
+
+    public init(_ rect: VNRectangleObservation) {
+        self.init(
+            topLeft: rect.topLeft,
+            topRight: rect.topRight,
+            bottomLeft: rect.bottomLeft,
+            bottomRight: rect.bottomRight
+        )
+    }
+
+    /// A 10%-inset rectangle used as the starting point for manual adjustment.
+    public static let defaultCentered = NormalizedQuad(
+        topLeft: CGPoint(x: 0.1, y: 0.9),
+        topRight: CGPoint(x: 0.9, y: 0.9),
+        bottomLeft: CGPoint(x: 0.1, y: 0.1),
+        bottomRight: CGPoint(x: 0.9, y: 0.1)
+    )
+}
+
 /// Vision-based card pipeline (W3, Features 3-4):
 ///   1. detectCardRect     — VNDetectRectanglesRequest (Feature 3)
 ///   2. perspectiveCorrect — CIPerspectiveCorrection (Feature 3)
@@ -56,6 +90,11 @@ public struct CardVisionService: Sendable {
 
     /// Warp the detected card quadrilateral into a straight axis-aligned image.
     public func perspectiveCorrect(_ cgImage: CGImage, to rect: VNRectangleObservation) throws -> CGImage {
+        try perspectiveCorrect(cgImage, quad: NormalizedQuad(rect))
+    }
+
+    /// Warp an arbitrary quadrilateral into a straight axis-aligned image.
+    public func perspectiveCorrect(_ cgImage: CGImage, quad: NormalizedQuad) throws -> CGImage {
         let ci = CIImage(cgImage: cgImage)
         let width = ci.extent.width
         let height = ci.extent.height
@@ -69,10 +108,10 @@ public struct CardVisionService: Sendable {
 
         let filter = CIFilter.perspectiveCorrection()
         filter.inputImage = ci
-        filter.topLeft = point(rect.topLeft)
-        filter.topRight = point(rect.topRight)
-        filter.bottomLeft = point(rect.bottomLeft)
-        filter.bottomRight = point(rect.bottomRight)
+        filter.topLeft = point(quad.topLeft)
+        filter.topRight = point(quad.topRight)
+        filter.bottomLeft = point(quad.bottomLeft)
+        filter.bottomRight = point(quad.bottomRight)
 
         guard let output = filter.outputImage else { throw ServiceError.noCardRegionFound }
         let context = CIContext(options: [.useSoftwareRenderer: false])
@@ -119,13 +158,16 @@ public struct CardVisionService: Sendable {
     public func process(cgImage: CGImage) throws -> CardScanPipelineResult {
         let rect = try detectCardRect(in: cgImage)
         let corrected: CGImage
+        let quad: NormalizedQuad?
         if let rect {
-            corrected = try perspectiveCorrect(cgImage, to: rect)
+            quad = NormalizedQuad(rect)
+            corrected = try perspectiveCorrect(cgImage, quad: quad!)
         } else {
+            quad = nil
             corrected = cgImage // miss recorded by caller via `cardRect == nil`
         }
         let ocr = try recognizeText(in: corrected)
-        return CardScanPipelineResult(original: cgImage, corrected: corrected, ocr: ocr, cardRect: rect)
+        return CardScanPipelineResult(original: cgImage, corrected: corrected, ocr: ocr, cardRect: quad)
     }
 }
 
@@ -135,9 +177,9 @@ public struct CardScanPipelineResult {
     public let original: CGImage
     public let corrected: CGImage
     public let ocr: OcrResult
-    public let cardRect: VNRectangleObservation?
+    public let cardRect: NormalizedQuad?
 
-    public init(original: CGImage, corrected: CGImage, ocr: OcrResult, cardRect: VNRectangleObservation?) {
+    public init(original: CGImage, corrected: CGImage, ocr: OcrResult, cardRect: NormalizedQuad?) {
         self.original = original
         self.corrected = corrected
         self.ocr = ocr

@@ -12,9 +12,11 @@ struct ScanEntryView: View {
     @State private var processedResult: CardScanPipelineResult?
     @State private var extraction: FieldExtractionResult?
     @State private var showConfirm = false
+    @State private var showManualAdjust = false
+    @State private var showCamera = false
     @State private var isProcessing = false
-    @State private var showInfoAlert = false
     @State private var errorMessage: String?
+    @State private var pendingManualImage: CGImage?
 
     private let extractor = CardFieldExtractor()
 
@@ -38,7 +40,7 @@ struct ScanEntryView: View {
             .accessibilityIdentifier("importButton")
 
             Button {
-                showInfoAlert = true
+                showCamera = true
             } label: {
                 Label("拍照识别", systemImage: "camera")
                     .frame(maxWidth: .infinity)
@@ -50,7 +52,7 @@ struct ScanEntryView: View {
                 ProgressView("识别中…")
             }
 
-            Text("相机拍摄在真机（实验室 iPhone）接入；模拟器请使用相册导入")
+            Text("相机拍摄需要真机；模拟器请使用相册导入")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
 
@@ -71,6 +73,21 @@ struct ScanEntryView: View {
                 }
             }
         }
+        .fullScreenCover(isPresented: $showManualAdjust) {
+            if let image = pendingManualImage {
+                NavigationStack {
+                    QuadAdjustView(image: image, initialQuad: nil) { quad in
+                        applyManualQuad(quad)
+                    }
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraCaptureView { cgImage in
+                showCamera = false
+                processImage(cgImage)
+            }
+        }
         .onChange(of: importItem) { _, item in
             Task { await loadAndProcess(item) }
         }
@@ -85,11 +102,6 @@ struct ScanEntryView: View {
                     injectConfirmFlow()
                 }
             }
-        }
-        .alert("相机不可用", isPresented: $showInfoAlert) {
-            Button("好") {}
-        } message: {
-            Text("相机拍摄需要真机；当前环境请使用相册导入，或在实验室 iPhone 上运行。")
         }
         .alert("识别失败", isPresented: .init(
             get: { errorMessage != nil },
@@ -113,12 +125,47 @@ struct ScanEntryView: View {
             }
             // Vision is synchronous; dataset-scale images complete quickly.
             // A dedicated queue is a W3-device refinement.
-            let result = try CardVisionService().process(cgImage: cgImage)
-            processedResult = result
-            extraction = extractor.extract(from: result.ocr)
             importItem = nil // allow re-importing the same photo later
+            processImage(cgImage)
+        } catch {
+            errorMessage = "识别失败：\(error.localizedDescription)"
+        }
+    }
+
+    /// 对一张名片图片执行「检测 → 矫正 → OCR」，检测失败时进入手动框选（M7）。
+    @MainActor
+    private func processImage(_ cgImage: CGImage) {
+        do {
+            let result = try CardVisionService().process(cgImage: cgImage)
+            if result.cardRect == nil {
+                pendingManualImage = cgImage
+                showManualAdjust = true
+            } else {
+                processedResult = result
+                extraction = extractor.extract(from: result.ocr)
+                showConfirm = true
+            }
+        } catch {
+            errorMessage = "识别失败：\(error.localizedDescription)"
+        }
+    }
+
+    /// 手动框选完成后，按用户调整的四角重新矫正并识别（M7）。
+    @MainActor
+    private func applyManualQuad(_ quad: NormalizedQuad) {
+        guard let image = pendingManualImage else { return }
+        do {
+            let corrected = try CardVisionService().perspectiveCorrect(image, quad: quad)
+            let ocr = try CardVisionService().recognizeText(in: corrected)
+            let result = CardScanPipelineResult(original: image, corrected: corrected, ocr: ocr, cardRect: quad)
+            processedResult = result
+            extraction = extractor.extract(from: ocr)
+            pendingManualImage = nil
+            showManualAdjust = false
             showConfirm = true
         } catch {
+            pendingManualImage = nil
+            showManualAdjust = false
             errorMessage = "识别失败：\(error.localizedDescription)"
         }
     }

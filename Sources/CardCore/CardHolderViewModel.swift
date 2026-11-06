@@ -10,6 +10,7 @@ public final class CardHolderViewModel: ObservableObject {
     @Published public private(set) var isLoading = false
     @Published public private(set) var errorMessage: String?
     @Published public var searchText = ""
+    @Published public private(set) var selectedTag: String?
 
     private let repository: any CardRepository
 
@@ -24,9 +25,23 @@ public final class CardHolderViewModel: ObservableObject {
 
     /// Deterministic filtered view driven by searchText (T15).
     public var filteredCards: [BusinessCard] {
+        var result = cards
+        if let tag = selectedTag, !tag.isEmpty {
+            result = result.filter { $0.tags.contains(tag) }
+        }
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return cards }
-        return cards.filter { CardSearch.matches($0, query: query) }
+        guard !query.isEmpty else { return result }
+        return result.filter { CardSearch.matches($0, query: query) }
+    }
+
+    /// Unique tags across all cards, sorted for deterministic chips (T16).
+    public var allTags: [String] {
+        Array(Set(cards.flatMap(\.tags))).sorted()
+    }
+
+    /// Toggle a tag filter; selecting the active tag again clears it.
+    public func toggleTag(_ tag: String) {
+        selectedTag = (selectedTag == tag) ? nil : tag
     }
 
     public func loadCards() async {

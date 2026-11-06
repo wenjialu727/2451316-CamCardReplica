@@ -57,14 +57,46 @@ struct CardHolderView: View {
     }
 
     private var cardList: some View {
-        List(model.filteredCards) { card in
-            NavigationLink(value: card) {
-                CardRow(card: card)
+        VStack(spacing: 0) {
+            if !model.allTags.isEmpty {
+                tagFilterBar
             }
-            .accessibilityIdentifier("cardRow_\(card.displayName)")
+            List(model.filteredCards) { card in
+                NavigationLink(value: card) {
+                    CardRow(card: card)
+                }
+                .accessibilityIdentifier("cardRow_\(card.displayName)")
+            }
+            .navigationDestination(for: BusinessCard.self) { card in
+                CardDetailView(card: card)
+            }
         }
-        .navigationDestination(for: BusinessCard.self) { card in
-            CardDetailView(card: card)
+    }
+
+    private var tagFilterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(model.allTags, id: \.self) { tag in
+                    Button {
+                        model.toggleTag(tag)
+                    } label: {
+                        Text(tag)
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(
+                                model.selectedTag == tag
+                                    ? Color.accentColor
+                                    : Color(.secondarySystemBackground)
+                            )
+                            .foregroundStyle(model.selectedTag == tag ? .white : .primary)
+                            .clipShape(Capsule())
+                    }
+                    .accessibilityIdentifier("tagFilter_\(tag)")
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
         }
     }
 }
