@@ -189,6 +189,7 @@ final class CardReplicaUITests: XCTestCase {
         attachScreenshot("05-scan-confirm", confirm)
     }
 
+    @MainActor
     private func attachScreenshot(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
