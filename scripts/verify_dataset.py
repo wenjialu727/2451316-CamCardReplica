@@ -13,7 +13,7 @@ gt_ids = [c["id"] for c in gt]
 spec_ids = [c["id"] for c in spec]
 if gt_ids != spec_ids:
     failures.append("GT/spec id mismatch")
-if len(set(gt_ids)) != 40:
+if len(set(gt_ids)) != 44:
     failures.append("GT ids not unique")
 
 for c in gt:
@@ -32,7 +32,7 @@ for c in gt:
 from collections import Counter
 cat = Counter(s["category"] for s in spec)
 print("category coverage:", dict(cat))
-assert set(cat) == {"chinese", "english", "bilingual", "vertical", "multi-phone", "missing-field", "low-quality", "complex-background"}, cat
+assert set(cat) == {"chinese", "english", "bilingual", "vertical", "multi-phone", "missing-field", "low-quality", "complex-background", "detection"}, cat
 
 print("FAILURES:", failures if failures else "none")
 sys.exit(1 if failures else 0)

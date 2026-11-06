@@ -8,6 +8,13 @@
     "accent": "#1f4e79",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "王建国",
       "company": "华诚科技",
@@ -32,6 +39,13 @@
     "accent": "#2e5e4e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "李芳",
       "company": "晨光信息",
@@ -56,6 +70,13 @@
     "accent": "#c9a86a",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "张伟",
       "company": "蓝海资本",
@@ -80,6 +101,13 @@
     "accent": "#b3541e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "刘敏",
       "company": "同芯半导体",
@@ -104,6 +132,13 @@
     "accent": "#8a5a2b",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "陈静",
       "company": "云帆设计",
@@ -128,6 +163,13 @@
     "accent": "#1e7a8a",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "赵磊",
       "company": "致远咨询",
@@ -152,6 +194,13 @@
     "accent": "#234e8c",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "David Chen",
       "company": "Aurora Labs",
@@ -176,6 +225,13 @@
     "accent": "#0f6b6b",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Sarah Johnson",
       "company": "Bluepeak Systems",
@@ -200,6 +256,13 @@
     "accent": "#5c4a1f",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Michael Brown",
       "company": "GreenField Ventures",
@@ -224,6 +287,13 @@
     "accent": "#3d3d5c",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Emily Davis",
       "company": "Northwind Analytics",
@@ -248,6 +318,13 @@
     "accent": "#6b4b3a",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "James Wilson",
       "company": "Silverline Studios",
@@ -272,6 +349,13 @@
     "accent": "#7a2e2e",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Anna Schmidt",
       "company": "Harborline Foods",
@@ -296,6 +380,13 @@
     "accent": "#1f4e79",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "吴强 (Wu Qiang)",
       "company": "上海芯联微电子",
@@ -320,6 +411,13 @@
     "accent": "#c0392b",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "周琳 Zhou Lin",
       "company": "北京星河教育",
@@ -344,6 +442,13 @@
     "accent": "#7fb2e5",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "黄磊 Huang Lei",
       "company": "深圳创新科技",
@@ -368,6 +473,13 @@
     "accent": "#2e7d32",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "孙悦 Sun Yue",
       "company": "杭州云栖数据",
@@ -392,6 +504,13 @@
     "accent": "#9a5b1e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "何俊 He Jun",
       "company": "成都天府文创",
@@ -416,6 +535,13 @@
     "accent": "#2c3e50",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "林佳蓉",
       "company": "高雄国际物流",
@@ -440,6 +566,13 @@
     "accent": "#b3541e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "高志远",
       "company": "新北食品",
@@ -464,6 +597,13 @@
     "accent": "#5c3a1e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "陈伟豪",
       "company": "香港远航集团",
@@ -488,6 +628,13 @@
     "accent": "#37474f",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "徐强",
       "company": "华中精密制造",
@@ -512,6 +659,13 @@
     "accent": "#00695c",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "林悦",
       "company": "天工机器人",
@@ -536,6 +690,13 @@
     "accent": "#f2b705",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "马超",
       "company": "环球贸易",
@@ -560,6 +721,13 @@
     "accent": "#3e6b5a",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "罗敏",
       "company": "清源环境",
@@ -584,6 +752,13 @@
     "accent": "#4a4a4a",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "郭涛",
       "company": "恒安物业",
@@ -608,6 +783,13 @@
     "accent": "#8e4f9e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "郑洁",
       "company": "四方网络",
@@ -632,6 +814,13 @@
     "accent": "#1f4e79",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "唐芳",
       "company": "江南食品",
@@ -656,6 +845,13 @@
     "accent": "#2c3e50",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "韩冬",
       "company": "昆仑能源",
@@ -680,6 +876,13 @@
     "accent": "#7a4a1e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "顾晓芸",
       "company": "华美装饰",
@@ -704,6 +907,13 @@
     "accent": "#e6b422",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "叶建国",
       "company": "国泰机械",
@@ -728,6 +938,13 @@
     "accent": "#234e8c",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Catherine Lee",
       "company": "Vertex Robotics",
@@ -752,6 +969,13 @@
     "accent": "#8a5a2b",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "郑凯文",
       "company": "台北数位文创",
@@ -776,6 +1000,13 @@
     "accent": "#8fb3d9",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Robert Kim",
       "company": "Helix Dynamics",
@@ -800,6 +1031,13 @@
     "accent": "#1f4e79",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "陈思远 Chen Siyuan",
       "company": "广州云图科技",
@@ -824,6 +1062,13 @@
     "accent": "#2e5e4e",
     "font": "cjk",
     "angle": 4,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "吴敏",
       "company": "瑞安保险",
@@ -848,6 +1093,13 @@
     "accent": "#3d3d5c",
     "font": "latin",
     "angle": -3,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Olivia Turner",
       "company": "Brightpath Legal",
@@ -872,6 +1124,13 @@
     "accent": "#7a2e2e",
     "font": "latin",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "Daniel Miller",
       "company": "Summit Financial",
@@ -896,6 +1155,13 @@
     "accent": "#37474f",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "冯晓峰",
       "company": "鼎信担保",
@@ -920,6 +1186,13 @@
     "accent": "#b3541e",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "何雨桐",
       "company": "苏城医疗",
@@ -944,6 +1217,13 @@
     "accent": "#4a4a4a",
     "font": "cjk",
     "angle": null,
+    "placed": false,
+    "placed_scale": null,
+    "placed_angle": null,
+    "placed_offset": [
+      0,
+      0
+    ],
     "fields": {
       "name": "钱伟",
       "company": "金桥物流",
@@ -958,5 +1238,129 @@
       "notes": ""
     },
     "gt_notes": "仅有姓名公司职位与一个手机号（T09 强用例）"
+  },
+  {
+    "id": "C41",
+    "category": "detection",
+    "layout": "horizontal",
+    "quality": "clean",
+    "bg": "#ffffff",
+    "accent": "#1f4e79",
+    "font": "cjk",
+    "angle": null,
+    "placed": true,
+    "placed_scale": 0.7,
+    "placed_angle": 0,
+    "placed_offset": [
+      0,
+      0
+    ],
+    "fields": {
+      "name": "王建国",
+      "company": "华诚科技",
+      "jobTitle": "技术总监",
+      "mobile": "+86-138-0000-1234",
+      "phone": "",
+      "fax": "",
+      "email": "wang.jianguo@huacheng-tech.example.com",
+      "website": "www.huacheng-tech.example.com",
+      "address": "上海市浦东新区世纪大道1000号",
+      "department": "研发中心",
+      "notes": ""
+    },
+    "gt_notes": "名片置于浅灰桌面背景，四周留白（区域检测用例）"
+  },
+  {
+    "id": "C42",
+    "category": "detection",
+    "layout": "horizontal",
+    "quality": "clean",
+    "bg": "#ffffff",
+    "accent": "#234e8c",
+    "font": "latin",
+    "angle": null,
+    "placed": true,
+    "placed_scale": 0.65,
+    "placed_angle": 8,
+    "placed_offset": [
+      0,
+      0
+    ],
+    "fields": {
+      "name": "David Chen",
+      "company": "Aurora Labs",
+      "jobTitle": "Technical Director",
+      "mobile": "+1-555-010-1234",
+      "phone": "",
+      "fax": "",
+      "email": "david.chen@auroralabs.example.com",
+      "website": "www.auroralabs.example.com",
+      "address": "",
+      "department": "",
+      "notes": ""
+    },
+    "gt_notes": "倾斜名片置于背景（检测 + 透视矫正用例）"
+  },
+  {
+    "id": "C43",
+    "category": "detection",
+    "layout": "horizontal",
+    "quality": "clean",
+    "bg": "#f4f6f8",
+    "accent": "#2e5e4e",
+    "font": "cjk",
+    "angle": null,
+    "placed": true,
+    "placed_scale": 0.72,
+    "placed_angle": -5,
+    "placed_offset": [
+      36,
+      -22
+    ],
+    "fields": {
+      "name": "李芳",
+      "company": "晨光信息",
+      "jobTitle": "高级产品经理",
+      "mobile": "",
+      "phone": "021-5550-1234",
+      "fax": "",
+      "email": "lifang@chenguang-info.example.com",
+      "website": "",
+      "address": "北京市朝阳区望京SOHO T3",
+      "department": "产品部",
+      "notes": ""
+    },
+    "gt_notes": "偏移 + 逆时针旋转，置于背景（区域检测用例）"
+  },
+  {
+    "id": "C44",
+    "category": "detection",
+    "layout": "horizontal",
+    "quality": "clean",
+    "bg": "#ffffff",
+    "accent": "#2c3e50",
+    "font": "cjk",
+    "angle": null,
+    "placed": true,
+    "placed_scale": 0.6,
+    "placed_angle": 12,
+    "placed_offset": [
+      -40,
+      28
+    ],
+    "fields": {
+      "name": "张伟",
+      "company": "蓝海资本",
+      "jobTitle": "投资总监",
+      "mobile": "+86-139-0000-5678",
+      "phone": "",
+      "fax": "",
+      "email": "zhang.wei@blueocean-capital.example.com",
+      "website": "www.blueocean-capital.example.com",
+      "address": "",
+      "department": "",
+      "notes": ""
+    },
+    "gt_notes": "小尺寸倾斜名片置于背景（区域检测用例）"
   }
 ]

@@ -299,6 +299,30 @@ CARD_SPECS = [
          fields=dict(name="钱伟", company="金桥物流", jobTitle="调度主管", mobile="+86-135-0000-8080", phone="", fax="",
                      email="", website="", address="", department="", notes=""),
          gt_notes="仅有姓名公司职位与一个手机号（T09 强用例）"),
+    # ---- 检测/矫正 (C41-C44)：名片置于桌面背景、四周留白，触发区域检测 ----
+    dict(id="C41", category="detection", layout="horizontal", quality="clean", bg="#ffffff", accent="#1f4e79",
+         font=FONT_YH, placed=True, placed_scale=0.70, placed_angle=0,
+         fields=dict(name="王建国", company="华诚科技", jobTitle="技术总监", mobile="+86-138-0000-1234", phone="", fax="",
+                     email="wang.jianguo@huacheng-tech.example.com", website="www.huacheng-tech.example.com",
+                     address="上海市浦东新区世纪大道1000号", department="研发中心", notes=""),
+         gt_notes="名片置于浅灰桌面背景，四周留白（区域检测用例）"),
+    dict(id="C42", category="detection", layout="horizontal", quality="clean", bg="#ffffff", accent="#234e8c",
+         font=FONT_ARIAL, placed=True, placed_scale=0.65, placed_angle=8,
+         fields=dict(name="David Chen", company="Aurora Labs", jobTitle="Technical Director", mobile="+1-555-010-1234", phone="", fax="",
+                     email="david.chen@auroralabs.example.com", website="www.auroralabs.example.com",
+                     address="", department="", notes=""),
+         gt_notes="倾斜名片置于背景（检测 + 透视矫正用例）"),
+    dict(id="C43", category="detection", layout="horizontal", quality="clean", bg="#f4f6f8", accent="#2e5e4e",
+         font=FONT_YH, placed=True, placed_scale=0.72, placed_angle=-5, placed_offset=(36, -22),
+         fields=dict(name="李芳", company="晨光信息", jobTitle="高级产品经理", mobile="", phone="021-5550-1234", fax="",
+                     email="lifang@chenguang-info.example.com", website="", address="北京市朝阳区望京SOHO T3", department="产品部", notes=""),
+         gt_notes="偏移 + 逆时针旋转，置于背景（区域检测用例）"),
+    dict(id="C44", category="detection", layout="horizontal", quality="clean", bg="#ffffff", accent="#2c3e50",
+         font=FONT_YH, placed=True, placed_scale=0.60, placed_angle=12, placed_offset=(-40, 28),
+         fields=dict(name="张伟", company="蓝海资本", jobTitle="投资总监", mobile="+86-139-0000-5678", phone="", fax="",
+                     email="zhang.wei@blueocean-capital.example.com", website="www.blueocean-capital.example.com",
+                     address="", department="", notes=""),
+         gt_notes="小尺寸倾斜名片置于背景（区域检测用例）"),
 ]
 
 
@@ -439,6 +463,28 @@ def apply_quality(spec, img):
     return img
 
 
+def place_on_background(card, spec):
+    """Place the card at a scaled, optionally-rotated offset on a neutral desk
+    background, keeping the output canvas size unchanged (720x440). This gives
+    Vision a real card boundary to detect (Feature 3 / T06)."""
+    scale = float(spec.get("placed_scale", 0.68))
+    angle = float(spec.get("placed_angle", 0))
+    ox, oy = spec.get("placed_offset", (0, 0))
+    bg = spec.get("placed_bg", "#d9d9d9")
+
+    canvas = Image.new("RGB", card.size, bg)
+    small = card.resize(
+        (max(1, int(card.width * scale)), max(1, int(card.height * scale))),
+        Image.BICUBIC,
+    )
+    if angle:
+        small = small.rotate(angle, resample=Image.BICUBIC, expand=True)
+    x = (canvas.width - small.width) // 2 + int(ox)
+    y = (canvas.height - small.height) // 2 + int(oy)
+    canvas.paste(small, (x, y))
+    return canvas
+
+
 def render_card(spec):
     img = Image.new("RGB", (W, H), "#ffffff")
     draw = ImageDraw.Draw(img)
@@ -447,7 +493,10 @@ def render_card(spec):
         draw = ImageDraw.Draw(img)
     else:
         render_horizontal(spec, draw, img, None)
-    return apply_quality(spec, img)
+    img = apply_quality(spec, img)
+    if spec.get("placed"):
+        img = place_on_background(img, spec)
+    return img
 
 
 # ---------------------------------------------------------------------------
@@ -466,11 +515,12 @@ def build_ground_truth():
             "notes": spec.get("gt_notes", ""),
         })
     return {
-        "dataset_version": "v2",
-        "generated": "2026-10-26",
+        "dataset_version": "v3",
+        "generated": "2026-11-06",
         "count": len(cards),
-        "description": "40 fictional business cards with field-level ground truth; "
-                       "all data is fictional (example.com domains, placeholder numbers).",
+        "description": "44 fictional business cards with field-level ground truth; "
+                       "C41-C44 place cards on a desk background for region detection. "
+                       "All data is fictional (example.com domains, placeholder numbers).",
         "cards": cards,
     }
 
@@ -484,6 +534,10 @@ def main():
                   "quality": s["quality"], "bg": s["bg"], "accent": s["accent"],
                   "font": "cjk" if s["font"] == FONT_YH else "latin",
                   "angle": s.get("angle"),
+                  "placed": s.get("placed", False),
+                  "placed_scale": s.get("placed_scale"),
+                  "placed_angle": s.get("placed_angle"),
+                  "placed_offset": list(s.get("placed_offset", (0, 0))),
                   "fields": s["fields"], "gt_notes": s.get("gt_notes", "")} for s in CARD_SPECS]
     with open(os.path.join(BASE_DIR, "cards_spec.json"), "w", encoding="utf-8") as fh:
         json.dump(spec_json, fh, ensure_ascii=False, indent=2)

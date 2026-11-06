@@ -1,8 +1,8 @@
 {
-  "dataset_version": "v2",
-  "generated": "2026-10-26",
-  "count": 40,
-  "description": "40 fictional business cards with field-level ground truth; all data is fictional (example.com domains, placeholder numbers).",
+  "dataset_version": "v3",
+  "generated": "2026-11-06",
+  "count": 44,
+  "description": "44 fictional business cards with field-level ground truth; C41-C44 place cards on a desk background for region detection. All data is fictional (example.com domains, placeholder numbers).",
   "cards": [
     {
       "id": "C01",
@@ -763,6 +763,82 @@
         "notes": ""
       },
       "notes": "仅有姓名公司职位与一个手机号（T09 强用例）"
+    },
+    {
+      "id": "C41",
+      "category": "detection",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "王建国",
+        "company": "华诚科技",
+        "jobTitle": "技术总监",
+        "mobile": "+86-138-0000-1234",
+        "phone": "",
+        "fax": "",
+        "email": "wang.jianguo@huacheng-tech.example.com",
+        "website": "www.huacheng-tech.example.com",
+        "address": "上海市浦东新区世纪大道1000号",
+        "department": "研发中心",
+        "notes": ""
+      },
+      "notes": "名片置于浅灰桌面背景，四周留白（区域检测用例）"
+    },
+    {
+      "id": "C42",
+      "category": "detection",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "David Chen",
+        "company": "Aurora Labs",
+        "jobTitle": "Technical Director",
+        "mobile": "+1-555-010-1234",
+        "phone": "",
+        "fax": "",
+        "email": "david.chen@auroralabs.example.com",
+        "website": "www.auroralabs.example.com",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "倾斜名片置于背景（检测 + 透视矫正用例）"
+    },
+    {
+      "id": "C43",
+      "category": "detection",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "李芳",
+        "company": "晨光信息",
+        "jobTitle": "高级产品经理",
+        "mobile": "",
+        "phone": "021-5550-1234",
+        "fax": "",
+        "email": "lifang@chenguang-info.example.com",
+        "website": "",
+        "address": "北京市朝阳区望京SOHO T3",
+        "department": "产品部",
+        "notes": ""
+      },
+      "notes": "偏移 + 逆时针旋转，置于背景（区域检测用例）"
+    },
+    {
+      "id": "C44",
+      "category": "detection",
+      "layout": "horizontal",
+      "ground_truth": {
+        "name": "张伟",
+        "company": "蓝海资本",
+        "jobTitle": "投资总监",
+        "mobile": "+86-139-0000-5678",
+        "phone": "",
+        "fax": "",
+        "email": "zhang.wei@blueocean-capital.example.com",
+        "website": "www.blueocean-capital.example.com",
+        "address": "",
+        "department": "",
+        "notes": ""
+      },
+      "notes": "小尺寸倾斜名片置于背景（区域检测用例）"
     }
   ]
 }
