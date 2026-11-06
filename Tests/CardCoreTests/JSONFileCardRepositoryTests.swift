@@ -51,9 +51,11 @@ final class JSONFileCardRepositoryTests: XCTestCase {
         try await repo.save(card)
         try await repo.delete(id: card.id)
 
-        XCTAssertTrue(try await repo.fetchAll().isEmpty)
+        let remaining = try await repo.fetchAll()
+        XCTAssertTrue(remaining.isEmpty)
         let reloaded = JSONFileCardRepository(fileURL: url)
-        XCTAssertTrue(try await reloaded.fetchAll().isEmpty)
+        let reloadedCards = try await reloaded.fetchAll()
+        XCTAssertTrue(reloadedCards.isEmpty)
     }
 
     func testDeleteUnknownThrowsNotFound() async throws {
@@ -84,7 +86,8 @@ final class JSONFileCardRepositoryTests: XCTestCase {
         let url = try tempFileURL()
         try Data("not valid json".utf8).write(to: url)
         let repo = JSONFileCardRepository(fileURL: url)
-        XCTAssertTrue(try await repo.fetchAll().isEmpty)
+        let cards = try await repo.fetchAll()
+        XCTAssertTrue(cards.isEmpty)
     }
 
     func testDeleteAlsoRemovesReferencedImages() async throws {
