@@ -202,8 +202,10 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(app.textFields["editName"].waitForExistence(timeout: 5))
         attachScreenshot("06-card-detail-edit", app)
 
+        app.buttons["saveCard"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["detailName"].waitForExistence(timeout: 5))
         app.buttons["deleteCard"].tap()
-        if app.sheets.firstMatch.waitForExistence(timeout: 3) {
+        if app.sheets.buttons["删除"].waitForExistence(timeout: 3) {
             attachScreenshot("07-card-detail-delete-confirm", app)
             app.sheets.buttons["取消"].tap()
         }
@@ -228,7 +230,7 @@ final class CardReplicaUITests: XCTestCase {
     func testCaptureManualAdjustScreenshot() {
         let app = launch(manualAdjust: true)
         app.buttons["scanEntry"].tap()
-        XCTAssertTrue(app.buttons["quadConfirm"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["quadConfirm"].waitForExistence(timeout: 10))
         attachScreenshot("11-manual-adjust", app)
     }
 

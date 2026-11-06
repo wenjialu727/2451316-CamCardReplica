@@ -104,8 +104,9 @@ struct ScanEntryView: View {
             }
             if ProcessInfo.processInfo.arguments.contains("-uiTestManualAdjust") {
                 Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    try? await Task.sleep(nanoseconds: 600_000_000)
                     pendingManualImage = Self.placeholderImage()
+                    try? await Task.sleep(nanoseconds: 200_000_000)
                     showManualAdjust = true
                 }
             }
