@@ -11,12 +11,33 @@ struct CardReplicaApp: App {
     }
 }
 
-/// Small composition root for the skeleton. The in-memory repository is
-/// replaced by a persistent implementation in W5 behind the same protocol.
+/// Composition root. W5: the default repository is file-backed; UI tests can
+/// inject an in-memory seeded store or a persistent store on a temp directory.
 enum AppDependencies {
+    private static func resolvedStoreDirectory() -> URL {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-uiTestPersistentStore"),
+           let custom = ProcessInfo.processInfo.environment["UITEST_STORE_DIR"] {
+            return URL(fileURLWithPath: custom, isDirectory: true)
+        }
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("CardReplica", isDirectory: true)
+    }
+
+    static let imageStore = CardImageStore(
+        directory: resolvedStoreDirectory().appendingPathComponent("images", isDirectory: true)
+    )
+
     nonisolated static let repository: any CardRepository = {
-        let seeded = ProcessInfo.processInfo.arguments.contains("-uiTestSeededCards")
-        return InMemoryCardRepository(seed: seeded ? MockCardFactory.previewCards() : [])
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-uiTestSeededCards") {
+            return InMemoryCardRepository(seed: MockCardFactory.previewCards())
+        }
+        let directory = resolvedStoreDirectory()
+        return JSONFileCardRepository(
+            fileURL: directory.appendingPathComponent("cards.json"),
+            imageStore: CardImageStore(directory: directory.appendingPathComponent("images", isDirectory: true))
+        )
     }()
 
     @MainActor

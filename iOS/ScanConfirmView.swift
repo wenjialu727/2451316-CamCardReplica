@@ -161,7 +161,17 @@ struct ScanConfirmView: View {
     }
 
     private func saveAndDismiss() async {
-        if await model.save() {
+        // W5: persist the original (and corrected, when detection succeeded)
+        // images before saving, then reference the file names on the card.
+        let originalName = "\(UUID().uuidString).png"
+        try? AppDependencies.imageStore.save(result.original, name: originalName)
+        var processedName: String?
+        if result.cardRect != nil {
+            processedName = "\(UUID().uuidString).png"
+            try? AppDependencies.imageStore.save(result.corrected, name: processedName!)
+        }
+
+        if await model.save(originalImageFileName: originalName, processedImageFileName: processedName) {
             // Let the entry page own the unwinding so both pushed pages
             // (confirm → scan entry) pop back to the holder.
             onSaved()

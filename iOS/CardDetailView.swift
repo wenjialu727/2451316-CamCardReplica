@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 /// Card detail: fields, edit, tags, notes and delete (Feature 7).
 struct CardDetailView: View {
@@ -6,6 +8,8 @@ struct CardDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showDeleteConfirmation = false
     @State private var showErrorAlert = false
+    @State private var showExporter = false
+    @State private var exportDocument: VCardDocument?
     @State private var newTag = ""
 
     init(card: BusinessCard) {
@@ -38,6 +42,14 @@ struct CardDetailView: View {
             }
             if !model.isEditing {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        exportCard()
+                    } label: {
+                        Label("导出", systemImage: "square.and.arrow.up")
+                    }
+                    .accessibilityIdentifier("exportCard")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .destructive) {
                         showDeleteConfirmation = true
                     } label: {
@@ -63,6 +75,14 @@ struct CardDetailView: View {
         .onChange(of: model.errorMessage) { _, newValue in
             showErrorAlert = newValue != nil
         }
+        .fileExporter(
+            isPresented: $showExporter,
+            document: exportDocument,
+            contentType: .vCard,
+            defaultFilename: "\(model.displayName).vcf"
+        ) { _ in
+            // The system save UI handles success/cancel; no extra state needed.
+        }
     }
 
     // MARK: - Read-only content
@@ -83,26 +103,31 @@ struct CardDetailView: View {
     }
 
     private var imagePlaceholder: some View {
-        RoundedRectangle(cornerRadius: 12)
-            .fill(Color(.secondarySystemBackground))
-            .frame(height: 150)
-            .overlay {
-                if model.card.originalImageFileName == nil {
-                    VStack(spacing: 8) {
-                        Image(systemName: "photo")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
-                        Text("原图将在扫描功能接入后显示")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+        Group {
+            if let name = model.card.originalImageFileName,
+               let uiImage = UIImage(contentsOfFile: AppDependencies.imageStore.url(for: name).path) {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            } else {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(.secondarySystemBackground))
+                    .frame(height: 150)
+                    .overlay {
+                        VStack(spacing: 8) {
+                            Image(systemName: "photo")
+                                .font(.largeTitle)
+                                .foregroundStyle(.secondary)
+                            Text(model.card.originalImageFileName == nil ? "暂无原图" : "原图文件缺失")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                } else {
-                    Text(model.card.originalImageFileName ?? "")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
-            .accessibilityIdentifier("originalImagePlaceholder")
+        }
+        .accessibilityIdentifier("originalImagePlaceholder")
     }
 
     private var fieldsSection: some View {
@@ -203,6 +228,11 @@ struct CardDetailView: View {
         if await model.deleteCard() {
             dismiss()
         }
+    }
+
+    private func exportCard() {
+        exportDocument = VCardDocument(text: VCardBuilder.vCard(model.card))
+        showExporter = true
     }
 
     private func callAction(for value: String) -> URL? {
@@ -314,5 +344,26 @@ private struct FlowLayout: Layout {
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }
+    }
+}
+
+private struct VCardDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.vCard]
+    let text: String
+
+    init(text: String) {
+        self.text = text
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        if let data = configuration.file.regularFileContents {
+            text = String(decoding: data, as: UTF8.self)
+        } else {
+            text = ""
+        }
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
     }
 }

@@ -61,7 +61,7 @@ public final class ScanConfirmViewModel: ObservableObject {
     /// T11: persist the confirmed card. Returns true and marks `saved` so the
     /// navigation stack can pop back to the holder.
     @discardableResult
-    public func save() async -> Bool {
+    public func save(originalImageFileName: String? = nil, processedImageFileName: String? = nil) async -> Bool {
         guard canSave else {
             errorMessage = "请至少填写姓名或公司后再保存"
             return false
@@ -80,7 +80,9 @@ public final class ScanConfirmViewModel: ObservableObject {
             email: Self.trimmed(draftEmail),
             website: Self.trimmed(draftWebsite),
             address: Self.trimmed(draftAddress),
-            notes: Self.trimmed(draftNotes)
+            notes: Self.trimmed(draftNotes),
+            originalImageFileName: originalImageFileName,
+            processedImageFileName: processedImageFileName
         )
         do {
             try await repository.save(card)

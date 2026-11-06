@@ -3,7 +3,7 @@ import XCTest
 final class CardReplicaUITests: XCTestCase {
 
     @MainActor
-    private func launch(seeded: Bool = false, confirmFlow: Bool = false) -> XCUIApplication {
+    private func launch(seeded: Bool = false, confirmFlow: Bool = false, persistentStoreDir: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         if seeded {
             app.launchArguments.append("-uiTestSeededCards")
@@ -11,8 +11,17 @@ final class CardReplicaUITests: XCTestCase {
         if confirmFlow {
             app.launchArguments.append("-uiTestConfirmFlow")
         }
+        if let dir = persistentStoreDir {
+            app.launchArguments.append("-uiTestPersistentStore")
+            app.launchEnvironment["UITEST_STORE_DIR"] = dir
+        }
         app.launch()
         return app
+    }
+
+    private func tempStoreDir() -> String {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("CardReplicaUITests-\(UUID().uuidString)").path
     }
 
     // T01 — First launch shows the correct empty state.
@@ -84,7 +93,7 @@ final class CardReplicaUITests: XCTestCase {
     // T11 (confirm flow) — review → save lands the confirmed card in the holder.
     @MainActor
     func testConfirmFlowSavesCardToHolder() {
-        let app = launch(confirmFlow: true)
+        let app = launch(confirmFlow: true, persistentStoreDir: tempStoreDir())
         // Enter the scan page; the test injection pushes the confirm page there.
         app.buttons["scanEntry"].tap()
         let saveButton = app.buttons["confirmSave"]
@@ -105,7 +114,7 @@ final class CardReplicaUITests: XCTestCase {
     // T11 (confirm flow) — cancel discards the extraction, nothing is saved.
     @MainActor
     func testConfirmFlowCancelDiscardsNothing() {
-        let app = launch(confirmFlow: true)
+        let app = launch(confirmFlow: true, persistentStoreDir: tempStoreDir())
         app.buttons["scanEntry"].tap()
         let cancelButton = app.buttons["confirmCancel"]
         XCTAssertTrue(cancelButton.waitForExistence(timeout: 5))
@@ -114,5 +123,22 @@ final class CardReplicaUITests: XCTestCase {
         // Back on the scan entry page; the holder is still empty.
         XCTAssertTrue(app.navigationBars["扫描名片"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["cardRow_王建国"].exists)
+    }
+
+    // T18 — 保存 → 杀进程 → 重开，名片仍在。
+    @MainActor
+    func testPersistenceAcrossRelaunch() {
+        let dir = tempStoreDir()
+        let app = launch(confirmFlow: true, persistentStoreDir: dir)
+        app.buttons["scanEntry"].tap()
+
+        let saveButton = app.buttons["confirmSave"]
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
+        saveButton.tap()
+        XCTAssertTrue(app.buttons["cardRow_王建国"].waitForExistence(timeout: 5))
+        app.terminate()
+
+        let relaunched = launch(persistentStoreDir: dir)
+        XCTAssertTrue(relaunched.buttons["cardRow_王建国"].waitForExistence(timeout: 5))
     }
 }
