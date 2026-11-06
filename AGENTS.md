@@ -5,7 +5,7 @@
 
 ## 0. 一句话定位
 
-同济大学移动应用开发课程（42040101）作业1：100% 黑盒复刻 CamCard「名片数字化与联系人管理」功能切片的 iOS 工程。规格驱动开发（SDD + OpenSpec + TRAE 风格）。W1 规格、W2 骨架、W3 Vision 管线、W4 结构化提取与人工校验均已完成且 CI 全绿；**下一步是 W5（本地持久化 + 联系人导出）→ W6（100% 验收回归与提交）**。
+同济大学移动应用开发课程（42040101）作业1：100% 黑盒复刻 CamCard「名片数字化与联系人管理」功能切片的 iOS 工程。规格驱动开发（SDD + OpenSpec + TRAE 风格）。W1 规格、W2 骨架、W3 Vision 管线、W4 结构化提取与人工校验、W5 本地持久化与联系人导出均已完成且 CI 全绿；**下一步是 W6（100% 验收回归与提交）**。
 
 ## 1. 作业目标与硬约束
 
@@ -20,7 +20,7 @@
   - 参考版本锁定 CamCard 8.65.0（App Store id349447615）。
 - 代码质量：最高质量生产级代码，不因"作业"降级；每步规格/测试驱动，禁止一次性生成整个 App。
 
-## 2. 已完成状态（W1–W4）
+## 2. 已完成状态（W1–W5）
 
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
@@ -28,24 +28,18 @@
 | W2 骨架 | Sources/CardCore（模型/仓库/搜索/校验/Mock）、iOS 五视图、CardReplica.xcodeproj（手写 pbxproj）、单测+UI 测试 | 完成 |
 | W3 Vision | CardVisionService（VNDetectRectanglesRequest 区域检测 + CIPerspectiveCorrection 矫正 + VNRecognizeTextRequest zh-Hans/en-US OCR，禁语言校正）；ScanEntryView 相册导入真接入；CGImage 双平台输入 | 完成 |
 | W4 提取+校验 | CardFieldExtractor（标签剥离→值形态分桶→语义关键词→先纠错后分类，15 条短语级词典）；ScanConfirmView/ViewModel（人工确认页，底部固定操作栏）；BusinessCard 增 department/fax；评估器双口径；OpenSpec 变更 build-field-extraction-and-confirm | 完成，CI 全绿（run 40650975446，main d0f640d） |
+| W5 持久化+导出 | JSONFileCardRepository（Codable JSON 文件 + 原子写 + 损坏回退）、CardImageStore（原图/矫正图 PNG 落盘）、VCardBuilder（VCF 3.0）、AppDependencies 默认注入文件仓库、详情页导出入口 + 真实原图显示、T18 杀进程重开 UI 测试；OpenSpec 变更 build-persistence-and-export | 完成，CI 全绿（run 42157854342，main 410361bf） |
 
 **关键实测数字（40 张，CI macOS）**：OCR 基线字段召回 223/249 = 89.6%；提取后 227/249 = 91.2%；词典纠错命中 15 次；40/40 张进入人工复核（平均行置信度 0.647 < 0.7 阈值，属设计内行为）；矩形检测率 0/40（合成集卡片铺满画面，透视矫正路径待真机实拍触发）。详见 docs/验证报告.md §5 与 evaluation-report.json。
 
-**OpenSpec 变更**：build-card-holder-skeleton（W2）、build-capture-and-ocr（W3）、build-field-extraction-and-confirm（W4，含 specs/structured-extraction、confirmation、data-model）。三个变更均已实现并 CI 全绿，但**尚未归档**（未合并进 openspec/specs/ 主规格、无 archive/），需在实验室/CI 用 `openspec archive` 依次归档。
+**OpenSpec 变更**：build-card-holder-skeleton（W2）、build-capture-and-ocr（W3）、build-field-extraction-and-confirm（W4）、build-persistence-and-export（W5，含 specs/data-model、persistence、export）。四个变更均已实现并 CI 全绿，但**尚未归档**（未合并进 openspec/specs/ 主规格、无 archive/），需在实验室/CI 用 `openspec archive` 依次归档。
 
-## 3. 下一步任务（W5 / W6）
-
-### W5 本地持久化（Feature 9）+ 联系人导出（Feature 10）
-
-- 课程参考材料：`iOS 序列化与持久化存储调研报告`（中英两版 + 配套代码 zip，见 Canvas 作业页 Serialization 目录，本地已同步到项目外课程材料目录）。
-- 持久化候选：Swift Codable JSON 文件 / Core Data / SwiftData；**沿用现有 actor CardRepository 协议**，新实现持 Repository 实现（如 JSONFileCardRepository），注入 AppDependencies.repository；保证 T18（杀进程重开数据不丢）通过。
-- 导出候选：Contacts framework（系统通讯录，需权限）或 vCard 文件（CNContactVCardSerialization / 手写 VCF）；作业明确允许"系统通讯录或 VCF/vCard"，**优先 VCF 文件导出到「文件」App**（避开通讯录权限弹窗、便于 UI 测试）。
-- 建议按 SDD 拆：先 OpenSpec 变更提案（data-model / persistence / export 三个 Delta）→ 数据模型增量 → Repository 实现 + 单测 → iOS 层（设置/导出入口）→ UI 测试 → CI 验证 → 回填 docs/验证报告.md。
+## 3. 下一步任务（W6）
 
 ### W6 100% 验收回归
 
 - 逐项过 T01–T20 与 docs/UI验收清单.md；补齐 W5 引入的测试。
-- OpenSpec 归档：先在实验室/CI 用 `openspec archive` 依次归档 build-card-holder-skeleton、build-capture-and-ocr、build-field-extraction-and-confirm，把 W3/W4 能力合并进 openspec/specs/ 主规格。
+- OpenSpec 归档：先在实验室/CI 用 `openspec archive` 依次归档 build-card-holder-skeleton、build-capture-and-ocr、build-field-extraction-and-confirm、build-persistence-and-export，把 W3–W5 能力合并进 openspec/specs/ 主规格。
 - OpenSpec CLI 严格校验：`npm run spec:init` + `npx --no-install openspec validate --all --strict`（本机已装 Node/npm，可尝试本地跑；openspec 在 Windows 的兼容性待确认，最终以 CI/实验室 macOS 的严格校验为准；OpenSpec 固定 1.13.2）。
 - 真机待测项（实验室 iPhone）：相机拍摄（权限弹窗、低照度/反光）、矩形检测/透视矫正触发（实拍照片含卡片边界）。
 - 打包 2451316-xxx 并确认 README/验证报告/规格追踪表齐全。
