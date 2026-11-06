@@ -44,6 +44,20 @@ public final class CardHolderViewModel: ObservableObject {
         selectedTag = (selectedTag == tag) ? nil : tag
     }
 
+    /// T16: remove a tag from every card (global tag deletion).
+    public func deleteTag(_ tag: String) async {
+        do {
+            try await repository.removeTagFromAllCards(tag)
+            if selectedTag == tag {
+                selectedTag = nil
+            }
+            try await refresh()
+            errorMessage = nil
+        } catch {
+            errorMessage = "删除标签失败：\(error.localizedDescription)"
+        }
+    }
+
     public func loadCards() async {
         isLoading = true
         defer { isLoading = false }

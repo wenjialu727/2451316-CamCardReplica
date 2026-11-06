@@ -10,6 +10,7 @@ public protocol CardRepository: Sendable {
     func delete(id: UUID) async throws
     func search(query: String) async throws -> [BusinessCard]
     func cards(taggedWith tag: String) async throws -> [BusinessCard]
+    func removeTagFromAllCards(_ tag: String) async throws
 }
 
 public enum CardRepositoryError: Error, Equatable, Sendable {
@@ -62,6 +63,15 @@ public actor InMemoryCardRepository: CardRepository {
         guard !normalized.isEmpty else { return try await fetchAll() }
         return try await fetchAll().filter { card in
             card.tags.contains { $0.lowercased() == normalized }
+        }
+    }
+
+    public func removeTagFromAllCards(_ tag: String) async throws {
+        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        for (id, var card) in storage {
+            card.tags = Set(card.tags.filter { $0.lowercased() != normalized })
+            storage[id] = card
         }
     }
 }

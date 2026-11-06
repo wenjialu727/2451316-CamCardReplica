@@ -22,11 +22,11 @@ public final class ScanConfirmViewModel: ObservableObject {
     @Published public var draftAddress = ""
     @Published public var draftNotes = ""
 
-    private let extraction: FieldExtractionResult
+    private var extraction: FieldExtractionResult
     private let repository: any CardRepository
 
     /// The raw OCR state (T07) kept reachable from the confirmation UI.
-    public let ocr: OcrResult
+    public private(set) var ocr: OcrResult
 
     public init(extraction: FieldExtractionResult, ocr: OcrResult, repository: any CardRepository) {
         self.extraction = extraction
@@ -50,6 +50,13 @@ public final class ScanConfirmViewModel: ObservableObject {
 
     public var warnings: [String] {
         extraction.warnings
+    }
+
+    /// Replace the extraction after an in-place rotation; re-syncs the draft.
+    public func reload(extraction: FieldExtractionResult, ocr: OcrResult) {
+        self.extraction = extraction
+        self.ocr = ocr
+        syncDraft(from: extraction.card)
     }
 
     /// Saving an entirely empty card is a user error, not a feature (T09 spirit):

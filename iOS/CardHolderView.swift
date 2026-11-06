@@ -93,6 +93,13 @@ struct CardHolderView: View {
                             .clipShape(Capsule())
                     }
                     .accessibilityIdentifier("tagFilter_\(tag)")
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            Task { await model.deleteTag(tag) }
+                        } label: {
+                            Label("删除此标签", systemImage: "trash")
+                        }
+                    }
                 }
             }
             .padding(.horizontal)

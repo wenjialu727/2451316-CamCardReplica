@@ -110,6 +110,7 @@ private final class FailingCardRepository: CardRepository {
     func delete(id: UUID) async throws { throw CardRepositoryError.notFound(id) }
     func search(query: String) async throws -> [BusinessCard] { [] }
     func cards(taggedWith tag: String) async throws -> [BusinessCard] { [] }
+    func removeTagFromAllCards(_ tag: String) async throws {}
 }
 
 private extension Array where Element: Comparable {

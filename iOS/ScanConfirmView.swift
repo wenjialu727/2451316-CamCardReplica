@@ -20,19 +20,19 @@ struct ScanConfirmView: View {
             ocr: result.ocr,
             repository: AppDependencies.repository
         ))
-        self.result = result
+        _result = State(initialValue: result)
         self.onSaved = onSaved
     }
 
-    private let result: CardScanPipelineResult
+    @State private var result: CardScanPipelineResult
 
     var body: some View {
         Form {
             Section("识别结果") {
                 HStack(spacing: 12) {
-                    imageThumbnail(result.original, label: "原图")
+                    imageThumbnail(result.original, label: "原图", quad: result.cardRect)
                     if result.cardRect != nil {
-                        imageThumbnail(result.corrected, label: "矫正后")
+                        imageThumbnail(result.corrected, label: "矫正后", quad: nil)
                     } else {
                         RoundedRectangle(cornerRadius: 10)
                             .fill(Color(.secondarySystemBackground))
@@ -47,6 +47,16 @@ struct ScanConfirmView: View {
                         .font(.subheadline)
                         .foregroundStyle(.orange)
                         .accessibilityIdentifier("reviewBanner")
+                }
+
+                if result.cardRect != nil {
+                    Button {
+                        rotateCorrected()
+                    } label: {
+                        Label("旋转矫正 90°", systemImage: "rotate.right")
+                    }
+                    .font(.subheadline)
+                    .accessibilityIdentifier("rotateButton")
                 }
 
                 Button {
@@ -125,14 +135,9 @@ struct ScanConfirmView: View {
         }
     }
 
-    private func imageThumbnail(_ image: CGImage, label: String) -> some View {
+    private func imageThumbnail(_ image: CGImage, label: String, quad: NormalizedQuad?) -> some View {
         VStack(spacing: 4) {
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity)
-                .frame(height: 90)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+            CardImageWithBoundary(image: image, quad: quad, height: 90)
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -176,5 +181,21 @@ struct ScanConfirmView: View {
             // (confirm → scan entry) pop back to the holder.
             onSaved()
         }
+    }
+
+    /// 手动方向矫正：旋转矫正图后重新 OCR 与提取（Feature 3）。
+    @MainActor
+    private func rotateCorrected() {
+        let service = CardVisionService()
+        let rotated = service.rotate(result.corrected, quarterTurns: 1)
+        guard let ocr = try? service.recognizeText(in: rotated) else { return }
+        let extraction = CardFieldExtractor().extract(from: ocr)
+        result = CardScanPipelineResult(
+            original: result.original,
+            corrected: rotated,
+            ocr: ocr,
+            cardRect: result.cardRect
+        )
+        model.reload(extraction: extraction, ocr: ocr)
     }
 }

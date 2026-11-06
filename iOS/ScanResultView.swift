@@ -11,9 +11,9 @@ struct ScanResultView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
-                    imageThumbnail(result.original, label: "原图")
+                    imageThumbnail(result.original, label: "原图", quad: result.cardRect)
                     if result.cardRect != nil {
-                        imageThumbnail(result.corrected, label: "矫正后")
+                        imageThumbnail(result.corrected, label: "矫正后", quad: nil)
                     } else {
                         placeholderThumbnail("未检测到名片区域")
                     }
@@ -55,14 +55,9 @@ struct ScanResultView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func imageThumbnail(_ image: CGImage, label: String) -> some View {
+    private func imageThumbnail(_ image: CGImage, label: String, quad: NormalizedQuad?) -> some View {
         VStack(spacing: 6) {
-            Image(decorative: image, scale: 1)
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity)
-                .frame(height: 150)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+            CardImageWithBoundary(image: image, quad: quad, height: 150)
             Text(label)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -89,5 +84,52 @@ private struct SectionHeader: View {
         Text(text)
             .font(.headline)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 在名片图上叠加检测到的四边形边框（Feature 3「可视化边界」）。
+/// normalized 坐标原点左下，显示时做 y 翻转。
+struct CardImageWithBoundary: View {
+    let image: CGImage
+    let quad: NormalizedQuad?
+    let height: CGFloat
+
+    var body: some View {
+        GeometryReader { geo in
+            let rect = imageRect(in: geo.size)
+            ZStack {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .frame(width: rect.width, height: rect.height)
+                    .position(x: rect.midX, y: rect.midY)
+                if let quad {
+                    Path { path in
+                        path.move(to: point(quad.topLeft, in: rect))
+                        path.addLine(to: point(quad.topRight, in: rect))
+                        path.addLine(to: point(quad.bottomRight, in: rect))
+                        path.addLine(to: point(quad.bottomLeft, in: rect))
+                        path.closeSubpath()
+                    }
+                    .stroke(Color.accentColor, lineWidth: 2)
+                }
+            }
+        }
+        .frame(height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func imageRect(in size: CGSize) -> CGRect {
+        let imageSize = CGSize(width: image.width, height: image.height)
+        guard imageSize.width > 0, imageSize.height > 0 else {
+            return CGRect(origin: .zero, size: size)
+        }
+        let scale = min(size.width / imageSize.width, size.height / imageSize.height)
+        let width = imageSize.width * scale
+        let height = imageSize.height * scale
+        return CGRect(x: (size.width - width) / 2, y: (size.height - height) / 2, width: width, height: height)
+    }
+
+    private func point(_ n: CGPoint, in rect: CGRect) -> CGPoint {
+        CGPoint(x: rect.minX + n.x * rect.width, y: rect.minY + (1 - n.y) * rect.height)
     }
 }

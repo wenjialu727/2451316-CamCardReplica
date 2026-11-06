@@ -100,6 +100,17 @@ final class CardRepositoryTests: XCTestCase {
         XCTAssertEqual(all.count, 1)
     }
 
+    func testRemoveTagFromAllCards() async throws {
+        let repo = InMemoryCardRepository(seed: [
+            TestSupport.card(name: "甲", tags: ["客户"]),
+            TestSupport.card(name: "丙", tags: ["客户", "会议"]),
+        ])
+        try await repo.removeTagFromAllCards("客户")
+        let all = try await repo.fetchAll()
+        XCTAssertTrue(all.allSatisfy { !$0.tags.contains("客户") })
+        XCTAssertEqual(all.first { $0.name == "丙" }?.tags, ["会议"])
+    }
+
     // MARK: - Concurrency
 
     func testConcurrentSavesAreSafe() async throws {

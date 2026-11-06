@@ -69,6 +69,16 @@ public actor JSONFileCardRepository: CardRepository {
         }
     }
 
+    public func removeTagFromAllCards(_ tag: String) async throws {
+        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !normalized.isEmpty else { return }
+        for (id, var card) in storage {
+            card.tags = Set(card.tags.filter { $0.lowercased() != normalized })
+            storage[id] = card
+        }
+        try persist()
+    }
+
     private func persist() throws {
         let cards = insertionOrder.compactMap { storage[$0] }
         let encoder = JSONEncoder()

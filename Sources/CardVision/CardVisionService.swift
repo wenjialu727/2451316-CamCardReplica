@@ -9,6 +9,7 @@ import CoreGraphics
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import Foundation
+import ImageIO
 import Vision
 
 /// Normalized card quadrilateral (0...1, origin bottom-left, matching Vision's
@@ -119,6 +120,22 @@ public struct CardVisionService: Sendable {
             throw ServiceError.noCardRegionFound
         }
         return outCG
+    }
+
+    /// Rotate the image by whole quarter turns (clockwise), used for manual
+    /// orientation correction on real-device photos (Feature 3).
+    public func rotate(_ cgImage: CGImage, quarterTurns: Int) -> CGImage {
+        let ci = CIImage(cgImage: cgImage)
+        let orientation: CGImagePropertyOrientation
+        switch ((quarterTurns % 4) + 4) % 4 {
+        case 1: orientation = .right
+        case 2: orientation = .down
+        case 3: orientation = .left
+        default: orientation = .up
+        }
+        let oriented = ci.oriented(orientation)
+        let context = CIContext(options: [.useSoftwareRenderer: false])
+        return context.createCGImage(oriented, from: oriented.extent) ?? cgImage
     }
 
     // MARK: - Feature 4: text recognition
