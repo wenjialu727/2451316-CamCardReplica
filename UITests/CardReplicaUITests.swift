@@ -161,4 +161,38 @@ final class CardReplicaUITests: XCTestCase {
         let relaunched = launch(persistentStoreDir: dir)
         XCTAssertTrue(relaunched.buttons["cardRow_王建国"].waitForExistence(timeout: 5))
     }
+
+    // 截图采集（仅供人工界面验收，CI 导出 ui-screenshots artifact；不断言业务逻辑）。
+    @MainActor
+    func testCaptureScreenshotsForReview() {
+        let empty = launch()
+        XCTAssertTrue(empty.staticTexts["名片夹为空"].waitForExistence(timeout: 5))
+        attachScreenshot("01-card-holder-empty", empty)
+
+        let seeded = launch(seeded: true)
+        XCTAssertTrue(seeded.buttons["cardRow_王建国"].firstMatch.waitForExistence(timeout: 5))
+        attachScreenshot("02-card-holder-seeded", seeded)
+
+        seeded.buttons["cardRow_王建国"].firstMatch.tap()
+        XCTAssertTrue(seeded.descendants(matching: .any)["detailName"].waitForExistence(timeout: 5))
+        attachScreenshot("03-card-detail", seeded)
+
+        seeded.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(seeded.buttons["scanEntry"].waitForExistence(timeout: 5))
+        seeded.buttons["scanEntry"].tap()
+        XCTAssertTrue(seeded.navigationBars["扫描名片"].waitForExistence(timeout: 5))
+        attachScreenshot("04-scan-entry", seeded)
+
+        let confirm = launch(confirmFlow: true, persistentStoreDir: tempStoreDir())
+        confirm.buttons["scanEntry"].tap()
+        XCTAssertTrue(confirm.buttons["confirmSave"].waitForExistence(timeout: 5))
+        attachScreenshot("05-scan-confirm", confirm)
+    }
+
+    private func attachScreenshot(_ name: String, _ app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
 }

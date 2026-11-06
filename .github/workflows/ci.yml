@@ -42,7 +42,25 @@ jobs:
         run: |
           UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)
           echo "Simulator UDID: $UDID"
-          xcodebuild -project CardReplica.xcodeproj -scheme CardReplica -destination "platform=iOS Simulator,id=$UDID" test CODE_SIGNING_ALLOWED=NO
+          xcodebuild -project CardReplica.xcodeproj -scheme CardReplica -destination "platform=iOS Simulator,id=$UDID" -resultBundlePath "$RUNNER_TEMP/ui.xcresult" test CODE_SIGNING_ALLOWED=NO
+
+      - name: Export UI screenshots
+        if: always()
+        run: |
+          XCR="$RUNNER_TEMP/ui.xcresult"
+          if [ -d "$XCR" ]; then
+            mkdir -p screenshots
+            xcrun xcresulttool export attachments --path "$XCR" --output-path screenshots 2>/dev/null || true
+            ls -la screenshots || true
+          fi
+
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: screenshots
+          if-no-files-found: ignore
 
       - name: Summarize UI test failures
         if: failure()
