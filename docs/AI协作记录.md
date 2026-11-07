@@ -13,7 +13,7 @@
 - 环境修正：纠正 AGENTS.md 对"github.com 被墙 / git 不在 PATH / 无 Node"的误述；修复 `.gitignore` 的 `build-*/` 误伤 `openspec/changes/build-*`（此前三个历史变更从未进版本控制）；修复 package.json 的 openspec 包名（`openspec` → `@fission-ai/openspec`）。
 - W5 实现：`JSONFileCardRepository`（Codable JSON 文件 + 原子写 + 损坏回退）、`CardImageStore`（原图/矫正图 PNG 落盘）、`VCardBuilder`（VCF 3.0 导出）；AppDependencies 注入文件仓库；详情页导出入口与真实原图显示；T18 杀进程重开 UI 测试。
 - Feature 2/3 补齐：相机拍摄（AVFoundation 权限/预览/快门/重拍）、检测失败时的手动四角框选（QuadAdjustView）、检测边界可视化（CardImageWithBoundary）、手动旋转 90° 方向矫正、标签过滤与全局删标签。
-- 数据集：40 → 44 → 46 张，新增 6 张"名片置于背景"的检测样本（含倾斜、偏移、透视畸变、边缘遮挡），使区域检测与透视矫正路径可在 CI 验证（检测率 4/44，透视/遮挡为回退场景）。
+- 数据集：40 → 44 → 46 张，新增 6 张"名片置于背景"的检测样本（含倾斜、偏移、透视畸变、边缘遮挡），使区域检测与透视矫正路径可在 CI 验证（检测率 6/46）。
 
 ## 踩坑与修复
 
@@ -25,5 +25,5 @@
 ## 验证证据
 
 - 静态校验：`python scripts/verify_project.py` 持续 ALL CHECKS PASSED。
-- CI 全绿：最终 run 42173997127（44 张评估）与 42175460131（文档同步后），五阶段全绿；44 张字段召回 90.58% → 92.03%，检测率 4/44。
+- CI 全绿：最终 run 42357415505（46 张评估），五阶段全绿；46 张字段召回 88.28% → 89.66%，检测率 6/46。
 - 遗留真机项：相机拍摄、实拍检测/矫正、手动拖角点/旋转手感、导出 vcf 人工核对。

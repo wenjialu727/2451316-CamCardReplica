@@ -22,7 +22,7 @@
 | 开发环境 | Xcode + iOS Simulator（实验室 macOS） | 已锁定 |
 | 应用语言 | 中文为主，界面文案中文 | 已锁定 |
 | 登录状态 | 不登录、仅免费功能 | 已锁定 |
-| 名片测试数据集 | 本工程 dataset/ 44 张虚构名片 + Ground Truth | v3 已建（W5 扩充检测样本至 44） |
+| 名片测试数据集 | 本工程 dataset/ 46 张虚构名片 + Ground Truth | v3 已建（W5 扩充检测样本至 46） |
 | 参考测试套件 | docs/reference-test-suite.md T01–T20 | v1 已建（W1） |
 
 ### 2.1 参考版本锁定（无 iPhone 的替代观察方案）
@@ -169,7 +169,7 @@ BusinessCard
 | 项 | 影响 | 对策 |
 |---|---|---|
 | CamCard 参考版本 | 行为细节可能漂移 | 已锁定 8.65.0（官方 App Store id349447615）；真机观察后只做差异修订（2.1） |
-| OCR 引擎选择 | 准确率差异 | 已终锁：主选 iOS Vision（内置离线、无第三方依赖，VNDetectRectanglesRequest+VNRecognizeTextRequest 同框架闭环）；ML Kit 作备选对照保留。经 CI（macOS）44 张数据集字段级实测：总体字段召回 90.58%（明细见 docs/验证报告.md §5）后锁定；矩形检测率 4/44（C41–C44 名片置于背景全部检出，透视矫正路径已可验证） |
+| OCR 引擎选择 | 准确率差异 | 已终锁：主选 iOS Vision（内置离线、无第三方依赖，VNDetectRectanglesRequest+VNRecognizeTextRequest 同框架闭环）；ML Kit 作备选对照保留。经 CI（macOS）46 张数据集字段级实测：总体字段召回 88.28%（明细见 docs/验证报告.md §5）后锁定；矩形检测率 6/46（C41–C46 名片置于背景全部检出，透视矫正路径已可验证） |
 | Vision 中文语言校正限制 | 中文不支持 language correction/customWords（Apple 文档明确） | 人名/公司名等专有名词纠错放在 W4 字段提取层做规则/词典兜底，不依赖 OCR 引擎 |
-| 数据集规模 44 张（作业建议 30–50） | 覆盖面 | v3 已扩充至 44 张（新增旋转/低照度/英文竖版/双语竖版/最简缺字段，以及 4 张置于背景的检测样本） |
-| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）作日常替代验证完成：swift build、swift test、44 张数据集实测、模拟器 UI 测试全绿（run 42173997127，2026-11-06）；最终验收在实验室 macOS + 真机，相机真机拍摄仍属真机待测项 |
+| 数据集规模 46 张（作业建议 30–50） | 覆盖面 | v3 已扩充至 46 张（新增旋转/低照度/英文竖版/双语竖版/最简缺字段，以及 6 张置于背景的检测样本，含透视畸变与边缘遮挡） |
+| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）作日常替代验证完成：swift build、swift test、46 张数据集实测、模拟器 UI 测试全绿（run 42357415505，2026-11-07）；最终验收在实验室 macOS + 真机，相机真机拍摄仍属真机待测项 |

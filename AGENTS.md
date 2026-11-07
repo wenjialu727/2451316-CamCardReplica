@@ -12,7 +12,7 @@
 - 截止 2026/11/8 23:59，Canvas 单文件上传，命名 2451316-xxx（本工程根即打包根目录）。
 - 10 个功能点（必须端到端）：① 名片夹首页 ② 拍摄与相册导入 ③ 名片区域检测与图像矫正 ④ OCR ⑤ 结构化字段提取 ⑥ 识别确认与人工修正 ⑦ 保存与详情页 ⑧ 搜索与基础管理（标签/备注） ⑨ 本地持久化 ⑩ 联系人导出（系统通讯录或 VCF/vCard）。
 - 六维度等价（黑盒验收口径）：UI 一致性、交互一致性、状态一致性、数据一致性、异常一致性、工作流一致性。
-- 概率性功能（OCR、字段识别）评估：固定数据集 dataset/（44 张 PNG + ground_truth.json）做字段级召回统计，与参考应用对比并分析错误。
+- 概率性功能（OCR、字段识别）评估：固定数据集 dataset/（46 张 PNG + ground_truth.json）做字段级召回统计，与参考应用对比并分析错误。
 - 红线：
   - 100% 黑盒：不获取源码、不逆向、不复制参考应用算法/内部资源。
   - 不编造字段：名片上没有的信息（如网址）不得补写；"合理猜测"算软件错误（T09）。
@@ -24,13 +24,13 @@
 
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
-| W1 规格 | docs/spec.md（主规格）、docs/reference-test-suite.md（T01–T20）、docs/黑盒观察记录.md、dataset/（44 张 + GT v3） | 完成 |
+| W1 规格 | docs/spec.md（主规格）、docs/reference-test-suite.md（T01–T20）、docs/黑盒观察记录.md、dataset/（46 张 + GT v3） | 完成 |
 | W2 骨架 | Sources/CardCore（模型/仓库/搜索/校验/Mock）、iOS 五视图、CardReplica.xcodeproj（手写 pbxproj）、单测+UI 测试 | 完成 |
 | W3 Vision | CardVisionService（VNDetectRectanglesRequest 区域检测 + CIPerspectiveCorrection 矫正 + VNRecognizeTextRequest zh-Hans/en-US OCR，禁语言校正）；ScanEntryView 相册导入真接入；CGImage 双平台输入 | 完成 |
 | W4 提取+校验 | CardFieldExtractor（标签剥离→值形态分桶→语义关键词→先纠错后分类，15 条短语级词典）；ScanConfirmView/ViewModel（人工确认页，底部固定操作栏）；BusinessCard 增 department/fax；评估器双口径；OpenSpec 变更 build-field-extraction-and-confirm | 完成，CI 全绿（run 40650975446，main d0f640d） |
 | W5 持久化+导出 | JSONFileCardRepository（Codable JSON 文件 + 原子写 + 损坏回退）、CardImageStore（原图/矫正图 PNG 落盘）、VCardBuilder（VCF 3.0）、AppDependencies 默认注入文件仓库、详情页导出入口 + 真实原图显示、T18 杀进程重开 UI 测试；OpenSpec 变更 build-persistence-and-export | 完成，CI 全绿（run 42157854342，main 410361bf） |
 
-**关键实测数字（44 张，CI macOS）**：OCR 基线字段召回 250/276 = 90.58%；提取后 254/276 = 92.03%；词典纠错命中 15 次；44/44 张进入人工复核（平均行置信度 0.647 < 0.7 阈值，属设计内行为）；矩形检测率 4/44（C41–C44 名片置于背景、含独立边界，全部检出，透视矫正路径 CI 可验证）。详见 docs/验证报告.md §5 与 evaluation-report.json。
+**关键实测数字（46 张，CI macOS）**：OCR 基线字段召回 256/290 = 88.28%；提取后 260/290 = 89.66%；词典纠错命中 15 次；46/46 张进入人工复核（平均行置信度 0.647 < 0.7 阈值，属设计内行为）；矩形检测率 6/46（C41–C46 名片置于背景、含独立边界，全部检出，透视矫正路径 CI 可验证）。详见 docs/验证报告.md §5 与 evaluation-report.json。
 
 **OpenSpec 变更**：build-card-holder-skeleton（W2）、build-capture-and-ocr（W3）、build-field-extraction-and-confirm（W4）、build-persistence-and-export（W5，含 specs/data-model、persistence、export）。四个变更均已实现并 CI 全绿，但**尚未归档**（未合并进 openspec/specs/ 主规格、无 archive/），需在实验室/CI 用 `openspec archive` 依次归档。
 
@@ -59,7 +59,7 @@
 ├── iOS/                 ← SwiftUI 视图（CardReplicaApp / CardHolderView / CardDetailView / ScanEntryView / ScanConfirmView / ScanResultView）
 ├── Tests/CardCoreTests/ ← 单元测试（swift test）
 ├── UITests/             ← XCUITest（模拟器）
-├── dataset/             ← 44 张 PNG + ground_truth.json + cards_spec.json + render_cards.py
+├── dataset/             ← 46 张 PNG + ground_truth.json + cards_spec.json + render_cards.py
 ├── scripts/             ← 本机（Windows）可复用工具脚本，见 §6
 ├── CardReplica.xcodeproj / Package.swift
 └── .github/workflows/ci.yml
@@ -107,7 +107,7 @@ npm run spec:init
 npx --no-install openspec validate --all --strict
 ```
 
-CI 五阶段：swift build → swift test → CardDatasetEvaluator（44 张，artifact vision-evaluation）→ xcodebuild build → 模拟器 UI 测试。
+CI 五阶段：swift build → swift test → CardDatasetEvaluator（46 张，artifact vision-evaluation）→ xcodebuild build → 模拟器 UI 测试。
 
 ## 7. 常见坑（W4 修复历程沉淀，W5 大概率复用）
 
