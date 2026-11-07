@@ -167,6 +167,10 @@ struct ScanConfirmView: View {
     }
 
     private func saveAndDismiss() async {
+        guard model.canSave else {
+            _ = await model.save() // 触发 errorMessage，提示至少填写姓名或公司
+            return
+        }
         // W5: persist the original (and corrected, when detection succeeded)
         // images before saving, then reference the file names on the card.
         let originalName = "\(UUID().uuidString).png"
