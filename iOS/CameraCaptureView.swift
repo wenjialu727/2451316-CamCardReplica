@@ -58,12 +58,13 @@ extension CameraViewModel: AVCapturePhotoCaptureDelegate {
     ) {
         guard error == nil,
               let data = photo.fileDataRepresentation(),
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+              let image = UIImage(data: data),
+              let cgImage = image.normalizedCGImage else {
             return
         }
         Task { @MainActor [weak self] in
             self?.capturedImage = cgImage
+            self?.stop()
         }
     }
 }
@@ -103,7 +104,10 @@ struct CameraCaptureView: View {
                 VStack {
                     Spacer()
                     HStack(spacing: 20) {
-                        Button("重拍") { camera.capturedImage = nil }
+                        Button("重拍") {
+                            camera.capturedImage = nil
+                            camera.start()
+                        }
                             .frame(maxWidth: .infinity)
                         Button("确认使用") { onCapture(image) }
                             .frame(maxWidth: .infinity)
@@ -151,5 +155,19 @@ struct CameraCaptureView: View {
         } else {
             camera.permissionDenied = true
         }
+    }
+}
+
+extension UIImage {
+    /// 应用 EXIF orientation 后的归一化 CGImage（竖拍照片会被转正）。
+    var normalizedCGImage: CGImage? {
+        guard let cg = cgImage else { return nil }
+        guard imageOrientation != .up else { return cg }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: size))
+        }.cgImage
     }
 }

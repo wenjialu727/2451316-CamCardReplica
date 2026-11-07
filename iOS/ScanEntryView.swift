@@ -128,7 +128,7 @@ struct ScanEntryView: View {
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
                   let image = UIImage(data: data),
-                  let cgImage = image.cgImage else {
+                  let cgImage = image.normalizedCGImage else {
                 throw CardVisionService.ServiceError.imageDecodingFailed
             }
             // Vision is synchronous; dataset-scale images complete quickly.
