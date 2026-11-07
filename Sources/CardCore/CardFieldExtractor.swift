@@ -171,6 +171,7 @@ public struct CardFieldExtractor: Sendable {
             (.mobile, ["手机", "移动电话", "移动"]),
             (.fax, ["传真", "FAX", "Fax"]),
             (.phone, ["电话", "Tel", "TEL", "Phone"]),
+            (.email2, ["邮箱2", "第二邮箱", "备用邮箱"]),
             (.email, ["邮箱", "邮件", "电子邮箱", "E-mail", "E-Mail", "Email", "EMAIL", "Mail"]),
             (.website, ["网址", "网站", "Web", "Website", "URL", "Http", "HTTP"]),
             (.address, ["地址", "Address", "ADDRESS"]),
