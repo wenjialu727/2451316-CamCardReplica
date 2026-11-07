@@ -199,7 +199,8 @@ CARD_SPECS = [
     dict(id="C22", category="multi-phone", layout="horizontal", quality="clean", bg="#ffffff", accent="#00695c",
          font=FONT_YH,
          fields=dict(name="林悦", company="天工机器人", jobTitle="商务经理", mobile="+86-139-0000-7777", phone="", fax="",
-                     email="linyue@tiangong-robot.example.com", website="www.tiangong-robot.example.com", address="", department="", notes=""),
+                     email="linyue@tiangong-robot.example.com", email2="linyue.alt@tiangong-robot.example.com",
+                     website="www.tiangong-robot.example.com", address="", department="", notes=""),
          gt_notes="卡片印有两个邮箱（第二个在备注），验证多邮箱处理"),
     dict(id="C23", category="multi-phone", layout="horizontal", quality="clean", bg="#102027", accent="#f2b705",
          font=FONT_YH,
@@ -405,6 +406,8 @@ def render_horizontal(spec, draw, img, fonts):
         lines.append(("传真", f["fax"]))
     if f.get("email"):
         lines.append(("邮箱", f["email"]))
+    if f.get("email2"):
+        lines.append(("邮箱2", f["email2"]))
     if f.get("website"):
         lines.append(("网址", f["website"]))
     if f.get("address"):

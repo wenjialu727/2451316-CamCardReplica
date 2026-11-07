@@ -415,6 +415,7 @@
         "phone": "",
         "fax": "",
         "email": "linyue@tiangong-robot.example.com",
+        "email2": "linyue.alt@tiangong-robot.example.com",
         "website": "www.tiangong-robot.example.com",
         "address": "",
         "department": "",

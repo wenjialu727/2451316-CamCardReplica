@@ -37,6 +37,9 @@ public enum VCardBuilder {
         if !card.email.isEmpty {
             lines.append("EMAIL:\(escape(card.email))")
         }
+        if !card.email2.isEmpty {
+            lines.append("EMAIL:\(escape(card.email2))")
+        }
         if !card.address.isEmpty {
             lines.append("ADR;TYPE=WORK:;;\(escape(card.address));;;;")
         }

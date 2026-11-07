@@ -79,6 +79,7 @@ struct ScanConfirmView: View {
                 confirmField("电话", key: .phone, text: $model.draftPhone)
                 confirmField("传真", key: .fax, text: $model.draftFax)
                 confirmField("邮箱", key: .email, text: $model.draftEmail)
+                confirmField("邮箱2", key: .email2, text: $model.draftEmail2)
                 confirmField("网址", key: .website, text: $model.draftWebsite)
                 confirmField("地址", key: .address, text: $model.draftAddress)
             }

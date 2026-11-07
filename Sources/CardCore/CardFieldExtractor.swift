@@ -3,7 +3,7 @@ import Foundation
 /// Structured field keys produced by the W4 extraction layer (Feature 5).
 /// Mirrors the BusinessCard schema plus the optional fields required by spec 5.5.
 public enum FieldKey: String, Codable, CaseIterable, Sendable {
-    case name, company, jobTitle, department, mobile, phone, fax, email, website, address, notes
+    case name, company, jobTitle, department, mobile, phone, fax, email, email2, website, address, notes
 
     /// The label a confirmation UI shows for this field.
     public var displayName: String {
@@ -16,6 +16,7 @@ public enum FieldKey: String, Codable, CaseIterable, Sendable {
         case .phone: return "电话"
         case .fax: return "传真"
         case .email: return "邮箱"
+        case .email2: return "邮箱2"
         case .website: return "网址"
         case .address: return "地址"
         case .notes: return "备注"
@@ -103,8 +104,9 @@ public struct CardFieldExtractor: Sendable {
             case .field(let key, let rawValue):
                 let value = normalizeFieldValue(key, rawValue)
                 guard !value.isEmpty else { continue }
+                let targetKey: FieldKey = (key == .email && fields[.email] != nil) ? .email2 : key
                 merge(
-                    field: key,
+                    field: targetKey,
                     value: value,
                     sourceLine: line.text,
                     confidence: line.confidence,
@@ -391,7 +393,7 @@ public struct CardFieldExtractor: Sendable {
     private func normalizeFieldValue(_ key: FieldKey, _ raw: String) -> String {
         var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         switch key {
-        case .email:
+        case .email, .email2:
             // OCR often inserts whitespace around @ ("wumin @ruian…").
             value = value.replacingOccurrences(of: #"\s+@"#, with: "@", options: .regularExpression)
             value = value.replacingOccurrences(of: #"@\s+"#, with: "@", options: .regularExpression)
@@ -441,6 +443,7 @@ public struct CardFieldExtractor: Sendable {
             phone: value(.phone),
             fax: value(.fax),
             email: value(.email),
+            email2: value(.email2),
             website: value(.website),
             address: value(.address),
             notes: value(.notes)
@@ -479,6 +482,7 @@ public extension BusinessCard {
         case .phone: return phone
         case .fax: return fax
         case .email: return email
+        case .email2: return email2
         case .website: return website
         case .address: return address
         case .notes: return notes

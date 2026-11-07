@@ -66,4 +66,14 @@ final class VCardBuilderTests: XCTestCase {
         XCTAssertTrue(vcf.contains("FN:华诚科技"))
         XCTAssertFalse(containsLine(vcf, prefix: "N:"))
     }
+
+    func testMultipleEmailsExported() {
+        let card = TestSupport.card(email2: "second@example.com")
+        let vcf = VCardBuilder.vCard(card)
+        let emailLines = vcf.components(separatedBy: "\r\n").filter { $0.hasPrefix("EMAIL:") }
+        XCTAssertEqual(emailLines, [
+            "EMAIL:wang.jianguo@huacheng-tech.example.com",
+            "EMAIL:second@example.com",
+        ])
+    }
 }

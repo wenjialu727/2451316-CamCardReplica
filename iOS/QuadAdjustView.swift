@@ -53,6 +53,9 @@ struct QuadAdjustView: View {
             HStack(spacing: 12) {
                 Button("取消", role: .cancel) { dismiss() }
                     .frame(maxWidth: .infinity)
+                Button("重拍") { dismiss() }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("quadRetake")
                 Button("确认") { onConfirm(quad) }
                     .frame(maxWidth: .infinity)
                     .buttonStyle(.borderedProminent)

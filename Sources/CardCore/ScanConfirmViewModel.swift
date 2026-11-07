@@ -18,6 +18,7 @@ public final class ScanConfirmViewModel: ObservableObject {
     @Published public var draftPhone = ""
     @Published public var draftFax = ""
     @Published public var draftEmail = ""
+    @Published public var draftEmail2 = ""
     @Published public var draftWebsite = ""
     @Published public var draftAddress = ""
     @Published public var draftNotes = ""
@@ -85,6 +86,7 @@ public final class ScanConfirmViewModel: ObservableObject {
             phone: Self.trimmed(draftPhone),
             fax: Self.trimmed(draftFax),
             email: Self.trimmed(draftEmail),
+            email2: Self.trimmed(draftEmail2),
             website: Self.trimmed(draftWebsite),
             address: Self.trimmed(draftAddress),
             notes: Self.trimmed(draftNotes),
@@ -115,6 +117,7 @@ public final class ScanConfirmViewModel: ObservableObject {
         draftPhone = card.phone
         draftFax = card.fax
         draftEmail = card.email
+        draftEmail2 = card.email2
         draftWebsite = card.website
         draftAddress = card.address
         draftNotes = card.notes

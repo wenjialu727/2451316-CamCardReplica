@@ -50,12 +50,13 @@ final class BusinessCardTests: XCTestCase {
         let card = TestSupport.card(
             name: "王建国", company: "华诚科技", jobTitle: "技术总监", department: "研发中心",
             mobile: "+86-138-0000-1234", phone: "021-5555-0000", fax: "021-5555-0001",
-            email: "wang.jianguo@huacheng-tech.example.com"
+            email: "wang.jianguo@huacheng-tech.example.com",
+            email2: "jianguo.wang@huacheng.example.com"
         )
         XCTAssertEqual(card.searchableFields, [
             "王建国", "华诚科技", "技术总监", "研发中心",
             "+86-138-0000-1234", "021-5555-0000", "021-5555-0001",
-            "wang.jianguo@huacheng-tech.example.com"
+            "wang.jianguo@huacheng-tech.example.com", "jianguo.wang@huacheng.example.com"
         ])
     }
 

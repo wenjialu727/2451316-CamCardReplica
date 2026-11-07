@@ -98,6 +98,17 @@ final class CardFieldExtractorTests: XCTestCase {
         XCTAssertEqual(field(result, .phone), "")
     }
 
+    func testT08_MultipleEmailsExtractSeparately() {
+        // Feature 4/6: a card with two email addresses must keep both.
+        let result = extractor.extract(from: ocr(lines: [
+            "天工机器人", "林悦", "商务经理",
+            "邮箱 linyue@tiangong-robot.example.com",
+            "邮箱 linyue.alt@tiangong-robot.example.com",
+        ]))
+        XCTAssertEqual(field(result, .email), "linyue@tiangong-robot.example.com")
+        XCTAssertEqual(field(result, .email2), "linyue.alt@tiangong-robot.example.com")
+    }
+
     // MARK: - T09: missing fields are never invented
 
     func testT09_MissingWebsiteStaysEmpty() {
@@ -272,6 +283,7 @@ final class CardFieldExtractorTests: XCTestCase {
         case "phone": return "电话"
         case "fax": return "传真"
         case "email": return "邮箱"
+        case "email2": return "邮箱2"
         case "website": return "网址"
         case "address": return "地址"
         case "notes": return "备注"

@@ -13,6 +13,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
     public var phone: String
     public var fax: String
     public var email: String
+    public var email2: String
     public var website: String
     public var address: String
     public var tags: Set<String>
@@ -31,6 +32,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
         phone: String = "",
         fax: String = "",
         email: String = "",
+        email2: String = "",
         website: String = "",
         address: String = "",
         tags: Set<String> = [],
@@ -48,6 +50,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
         self.phone = phone
         self.fax = fax
         self.email = email
+        self.email2 = email2
         self.website = website
         self.address = address
         self.tags = tags
@@ -73,7 +76,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
 
     /// True when no meaningful content exists on the card (search and UI edge cases).
     public var isEmpty: Bool {
-        [name, company, jobTitle, department, mobile, phone, fax, email, website, address, notes]
+        [name, company, jobTitle, department, mobile, phone, fax, email, email2, website, address, notes]
             .allSatisfy { Self.trimmed($0).isEmpty }
             && tags.isEmpty
             && originalImageFileName == nil
@@ -82,7 +85,7 @@ public struct BusinessCard: Identifiable, Equatable, Hashable, Codable, Sendable
 
     /// Fields participating in search (deterministic contract, see CardSearch).
     public var searchableFields: [String] {
-        [name, company, jobTitle, department, mobile, phone, fax, email]
+        [name, company, jobTitle, department, mobile, phone, fax, email, email2]
     }
 
     private static func trimmed(_ value: String) -> String {

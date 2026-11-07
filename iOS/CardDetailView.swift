@@ -142,6 +142,7 @@ struct CardDetailView: View {
             FieldRow(label: "电话", value: model.card.phone, identifier: "detailPhone", action: callAction(for: model.card.phone))
             FieldRow(label: "传真", value: model.card.fax, identifier: "detailFax", action: callAction(for: model.card.fax))
             FieldRow(label: "邮箱", value: model.card.email, identifier: "detailEmail", action: mailAction(for: model.card.email))
+            FieldRow(label: "邮箱2", value: model.card.email2, identifier: "detailEmail2", action: mailAction(for: model.card.email2))
             FieldRow(label: "网址", value: model.card.website, identifier: "detailWebsite", action: webAction(for: model.card.website))
             FieldRow(label: "地址", value: model.card.address, identifier: "detailAddress")
         }
@@ -202,6 +203,7 @@ struct CardDetailView: View {
                 TextField("电话", text: $model.draftPhone).accessibilityIdentifier("editPhone")
                 TextField("传真", text: $model.draftFax).accessibilityIdentifier("editFax")
                 TextField("邮箱", text: $model.draftEmail).accessibilityIdentifier("editEmail")
+                TextField("邮箱2", text: $model.draftEmail2).accessibilityIdentifier("editEmail2")
                 TextField("网址", text: $model.draftWebsite).accessibilityIdentifier("editWebsite")
                 TextField("地址", text: $model.draftAddress).accessibilityIdentifier("editAddress")
             }
