@@ -155,6 +155,10 @@ struct ScanConfirmView: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
+                Text(label)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 64, alignment: .leading)
                 TextField(label, text: text)
                     .accessibilityIdentifier("confirm_\(key.rawValue)")
             }

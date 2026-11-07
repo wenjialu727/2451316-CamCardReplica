@@ -193,28 +193,39 @@ struct CardDetailView: View {
     private var editForm: some View {
         Form {
             Section("基本信息") {
-                TextField("姓名", text: $model.draftName).accessibilityIdentifier("editName")
-                TextField("公司", text: $model.draftCompany).accessibilityIdentifier("editCompany")
-                TextField("职位", text: $model.draftJobTitle).accessibilityIdentifier("editJobTitle")
-                TextField("部门", text: $model.draftDepartment).accessibilityIdentifier("editDepartment")
+                editField("姓名", text: $model.draftName, identifier: "editName")
+                editField("公司", text: $model.draftCompany, identifier: "editCompany")
+                editField("职位", text: $model.draftJobTitle, identifier: "editJobTitle")
+                editField("部门", text: $model.draftDepartment, identifier: "editDepartment")
             }
             Section("联系方式") {
-                TextField("手机", text: $model.draftMobile).accessibilityIdentifier("editMobile")
-                TextField("电话", text: $model.draftPhone).accessibilityIdentifier("editPhone")
-                TextField("传真", text: $model.draftFax).accessibilityIdentifier("editFax")
-                TextField("邮箱", text: $model.draftEmail).accessibilityIdentifier("editEmail")
-                TextField("邮箱2", text: $model.draftEmail2).accessibilityIdentifier("editEmail2")
-                TextField("网址", text: $model.draftWebsite).accessibilityIdentifier("editWebsite")
-                TextField("地址", text: $model.draftAddress).accessibilityIdentifier("editAddress")
+                editField("手机", text: $model.draftMobile, identifier: "editMobile")
+                editField("电话", text: $model.draftPhone, identifier: "editPhone")
+                editField("传真", text: $model.draftFax, identifier: "editFax")
+                editField("邮箱", text: $model.draftEmail, identifier: "editEmail")
+                editField("邮箱2", text: $model.draftEmail2, identifier: "editEmail2")
+                editField("网址", text: $model.draftWebsite, identifier: "editWebsite")
+                editField("地址", text: $model.draftAddress, identifier: "editAddress")
             }
             Section("备注") {
-                TextField("备注", text: $model.draftNotes, axis: .vertical).accessibilityIdentifier("editNotes")
+                editField("备注", text: $model.draftNotes, identifier: "editNotes")
             }
             Section {
                 Button("取消编辑", role: .cancel) {
                     model.cancelEditing()
                 }
             }
+        }
+    }
+
+    private func editField(_ label: String, text: Binding<String>, identifier: String) -> some View {
+        HStack(spacing: 6) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(width: 64, alignment: .leading)
+            TextField(label, text: text)
+                .accessibilityIdentifier(identifier)
         }
     }
 

@@ -39,6 +39,7 @@ struct QuadAdjustView: View {
                 corner(at: viewPoint(quad.bottomLeft, in: rect)) { quad.bottomLeft = normalized($0, in: rect) }
                 corner(at: viewPoint(quad.bottomRight, in: rect)) { quad.bottomRight = normalized($0, in: rect) }
             }
+            .frame(width: size.width, height: size.height)
             .coordinateSpace(name: "quad")
         }
         .overlay(alignment: .top) {

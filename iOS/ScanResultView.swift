@@ -113,6 +113,7 @@ struct CardImageWithBoundary: View {
                     .stroke(Color.accentColor, lineWidth: 2)
                 }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
         }
         .frame(height: height)
         .clipShape(RoundedRectangle(cornerRadius: 10))
