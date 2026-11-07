@@ -13,7 +13,7 @@ gt_ids = [c["id"] for c in gt]
 spec_ids = [c["id"] for c in spec]
 if gt_ids != spec_ids:
     failures.append("GT/spec id mismatch")
-if len(set(gt_ids)) != 44:
+if len(set(gt_ids)) != 46:
     failures.append("GT ids not unique")
 
 for c in gt:

@@ -323,6 +323,18 @@ CARD_SPECS = [
                      email="zhang.wei@blueocean-capital.example.com", website="www.blueocean-capital.example.com",
                      address="", department="", notes=""),
          gt_notes="小尺寸倾斜名片置于背景（区域检测用例）"),
+    dict(id="C45", category="detection", layout="horizontal", quality="clean", bg="#ffffff", accent="#1f4e79",
+         font=FONT_YH, placed=True, placed_scale=0.68, placed_deform="perspective",
+         fields=dict(name="王建国", company="华诚科技", jobTitle="技术总监", mobile="+86-138-0000-1234", phone="", fax="",
+                     email="wang.jianguo@huacheng-tech.example.com", website="www.huacheng-tech.example.com",
+                     address="上海市浦东新区世纪大道1000号", department="研发中心", notes=""),
+         gt_notes="透视畸变名片（斜拍模拟，检测 + 透视矫正用例）"),
+    dict(id="C46", category="detection", layout="horizontal", quality="clean", bg="#ffffff", accent="#2c3e50",
+         font=FONT_YH, placed=True, placed_scale=0.68, placed_deform="occluded",
+         fields=dict(name="张伟", company="蓝海资本", jobTitle="投资总监", mobile="+86-139-0000-5678", phone="", fax="",
+                     email="zhang.wei@blueocean-capital.example.com", website="www.blueocean-capital.example.com",
+                     address="", department="", notes=""),
+         gt_notes="卡片边缘被遮挡（检测失败回退用例）"),
 ]
 
 
@@ -477,11 +489,34 @@ def place_on_background(card, spec):
         (max(1, int(card.width * scale)), max(1, int(card.height * scale))),
         Image.BICUBIC,
     )
+    deform = spec.get("placed_deform")
+    if deform == "perspective":
+        small = perspective_card(small)
     if angle:
         small = small.rotate(angle, resample=Image.BICUBIC, expand=True)
     x = (canvas.width - small.width) // 2 + int(ox)
     y = (canvas.height - small.height) // 2 + int(oy)
     canvas.paste(small, (x, y))
+    if deform == "occluded":
+        canvas = occlude_canvas(canvas)
+    return canvas
+
+
+def perspective_card(img):
+    """轻微梯形透视（顶边略短、底边略宽），模拟斜拍透视畸变。"""
+    w, h = img.size
+    inset = int(w * 0.06)
+    quad = (inset, 0, w - inset, 0, w, h, 0, h)
+    return img.transform((w, h), Image.QUAD, quad, Image.BICUBIC)
+
+
+def occlude_canvas(canvas):
+    """在画布右下角画一个椭圆，遮挡卡片一角，验证检测失败时的回退。"""
+    draw = ImageDraw.Draw(canvas)
+    w, h = canvas.size
+    r = int(min(w, h) * 0.16)
+    cx, cy = int(w * 0.82), int(h * 0.78)
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill="#7a7a7a")
     return canvas
 
 

@@ -14,7 +14,7 @@ gt = json.load(open(os.path.join(root, r"dataset\ground_truth.json"), encoding="
 cards = [f for f in os.listdir(os.path.join(root, "dataset", "cards")) if f.lower().endswith(".png")]
 gt_cards = gt["cards"]
 print("GT entries:", len(gt_cards), "| PNG files:", len(cards), "| declared count:", gt.get("count"))
-assert len(gt_cards) == 44 and len(cards) == 44 and gt.get("count") == 44
+assert len(gt_cards) == 46 and len(cards) == 46 and gt.get("count") == 46
 
 # 3) pbxproj object consistency
 p = os.path.join(root, "CardReplica.xcodeproj", "project.pbxproj")
@@ -68,6 +68,6 @@ for rel in [r"openspec\config.yaml", r"openspec\changes\build-card-holder-skelet
 # 6) Render script is deterministic: cards_spec vs ground_truth consistency
 spec = json.load(open(os.path.join(root, r"dataset\cards_spec.json"), encoding="utf-8"))
 print("cards_spec entries:", len(spec))
-assert len(spec) == 44
+assert len(spec) == 46
 
 print("ALL CHECKS PASSED")
