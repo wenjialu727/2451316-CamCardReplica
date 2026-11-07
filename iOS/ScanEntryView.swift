@@ -85,7 +85,10 @@ struct ScanEntryView: View {
         .fullScreenCover(isPresented: $showCamera) {
             CameraCaptureView { cgImage in
                 showCamera = false
-                processImage(cgImage)
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    processImage(cgImage)
+                }
             }
         }
         .onChange(of: importItem) { _, item in
@@ -162,18 +165,19 @@ struct ScanEntryView: View {
     @MainActor
     private func applyManualQuad(_ quad: NormalizedQuad) {
         guard let image = pendingManualImage else { return }
+        pendingManualImage = nil
+        showManualAdjust = false
         do {
             let corrected = try CardVisionService().perspectiveCorrect(image, quad: quad)
             let ocr = try CardVisionService().recognizeText(in: corrected)
             let result = CardScanPipelineResult(original: image, corrected: corrected, ocr: ocr, cardRect: quad)
-            processedResult = result
-            extraction = extractor.extract(from: ocr)
-            pendingManualImage = nil
-            showManualAdjust = false
-            showConfirm = true
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                processedResult = result
+                extraction = extractor.extract(from: ocr)
+                showConfirm = true
+            }
         } catch {
-            pendingManualImage = nil
-            showManualAdjust = false
             errorMessage = "识别失败：\(error.localizedDescription)"
         }
     }
