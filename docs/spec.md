@@ -63,6 +63,7 @@ BusinessCard
 ├── phone: String
 ├── fax: String（W4 起）
 ├── email: String
+├── email2: String（W5 起，第二邮箱）
 ├── website: String
 ├── address: String
 ├── tags: Set<String>
@@ -76,8 +77,8 @@ BusinessCard
 
 - 所有字段允许为空（名片可以缺字段，T09）；
 - 保存时不得自动填充空字段，不得编造不存在的信息；
-- 同一名片可含多个手机号/邮箱（多值，W4 前以 mobile/phone 分离承载；多邮箱需扩展时另行变更）；
-- 搜索索引字段：name、company、jobTitle、department、mobile、phone、fax、email（大小写不敏感、去首尾空白）。
+- 同一名片可含多个手机号/邮箱（mobile/phone/fax 分离承载电话；email/email2 承载两个邮箱）；
+- 搜索索引字段：name、company、jobTitle、department、mobile、phone、fax、email、email2（大小写不敏感、去首尾空白）。
 
 ## 5. 功能规格（10 个功能点）
 
@@ -111,14 +112,14 @@ BusinessCard
 
 ### 5.5 Feature 5：结构化字段提取（概率性）
 
-- SHALL 将 OCR 文本解析为字段：name、company、jobTitle、mobile、phone、email、website、address（可选：department、fax、postalCode、notes）；
+- SHALL 将 OCR 文本解析为字段：name、company、jobTitle、mobile、phone、email、website、address（可选：department、fax、email2、postalCode、notes）；
 - 必须暴露三种中间态：原始 OCR → 结构化字段 → 人工修正 → 最终联系人；
 - 无法可靠确定的字段 SHALL 返回空（nil/空串），**不得推断或编造**（T09）；
 - 覆盖歧义：字段歧义（Apple 是公司/产品/地址）、姓名与公司混淆、多电话（手机/办公/传真）、中英混排、缺字段。
 
 ### 5.6 Feature 6：识别确认与人工修正（Human-in-the-Loop）
 
-- AI 识别结果 SHALL 经过用户校验后才能保存；用户 SHALL 可修改 name、company、jobTitle、mobile、phone、email、website、address；
+- AI 识别结果 SHALL 经过用户校验后才能保存；用户 SHALL 可修改 name、company、jobTitle、mobile、phone、email、email2、website、address；
 - 必须正确处理：空字段、多电话、多邮箱、错误字段、OCR 拼写错误、用户修改、取消修改。
 
 ### 5.7 Feature 7：保存与详情页

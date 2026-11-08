@@ -69,7 +69,7 @@
 - **共享核心**：SwiftPM 与 Xcode App Target 编译同一份 Sources/CardCore 源文件。**新增 Swift 文件必须同时注册进 pbxproj 四处**（PBXFileReference + PBXBuildFile + Group children + SourcesBuildPhase），否则 Xcode 构建报 cannot find type in scope（SwiftPM 侧自动拾取，Xcode 侧不会）。可跑 scripts/patch_pbxproj_w4.py 参考写法或用 verify_project.py 校验。
 - 业务逻辑在 ViewModel（@MainActor + ObservableObject），视图只做展示；核心值类型（BusinessCard 等）不 import SwiftUI。
 - UI 测试可寻址元素必须设 accessibilityIdentifier；UI 测试注入用 launchArguments（-uiTestSeededCards / -uiTestConfirmFlow）。
-- BusinessCard 字段顺序（memberwise 初始化器按声明序）：id, name, company, jobTitle, department, mobile, phone, fax, email, website, address, tags, notes, originalImageFileName, processedImageFileName, createdAt。
+- BusinessCard 字段顺序（memberwise 初始化器按声明序）：id, name, company, jobTitle, department, mobile, phone, fax, email, email2, website, address, tags, notes, originalImageFileName, processedImageFileName, createdAt。
 - 中文 UI 文案；无 emoji。
 
 ## 5. 本机环境（Windows，重要）
