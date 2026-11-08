@@ -226,6 +226,54 @@ final class CardReplicaUITests: XCTestCase {
         attachScreenshot("10-raw-ocr", app)
     }
 
+    // 端到端用户旅程：空态 → 扫描保存 → 详情 → 编辑 → 标签 → 导出入口 → 删除 → 空态
+    @MainActor
+    func testFullUserJourney() {
+        let dir = tempStoreDir()
+        let app = launch(confirmFlow: true, persistentStoreDir: dir)
+
+        XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: 5))
+
+        app.buttons["scanEntry"].tap()
+        XCTAssertTrue(app.buttons["confirmSave"].waitForExistence(timeout: 5))
+        app.buttons["confirmSave"].tap()
+
+        let row = app.buttons["cardRow_王建国"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["detailName"].waitForExistence(timeout: 5))
+
+        app.buttons["editCard"].tap()
+        let companyField = app.textFields["editCompany"]
+        XCTAssertTrue(companyField.waitForExistence(timeout: 5))
+        companyField.tap()
+        companyField.typeText("X")
+        app.buttons["saveCard"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["detailCompany"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["detailCompany"].label.contains("X"))
+
+        let tagField = app.textFields["newTagField"]
+        XCTAssertTrue(tagField.waitForExistence(timeout: 5))
+        tagField.tap()
+        tagField.typeText("TestTag")
+        app.buttons["addTagButton"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tag_TestTag"].waitForExistence(timeout: 5))
+
+        XCTAssertTrue(app.buttons["exportCard"].exists)
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["cardRow_王建国"].firstMatch.waitForExistence(timeout: 5))
+
+        app.buttons["cardRow_王建国"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["deleteCard"].waitForExistence(timeout: 5))
+        app.buttons["deleteCard"].tap()
+        let confirm = app.sheets.buttons["删除"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     private func attachScreenshot(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
