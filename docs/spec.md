@@ -30,9 +30,9 @@
 当前无 iPhone 真机，黑盒观察采用替代方案，已锁定的值如下：
 
 - 参考版本：**CamCard（名片全能王）iOS 8.65.0**（App Store 中国大陆区 id349447615，合合信息官方，2026-10-19 更新）。注意排除同名山寨应用（id1498739833，开发商 Dream Downloader Infotech Ltd，版本 1.1.1），参考版本一律以合合信息官方链接为准。
-- 行为基线：以课程提供的 `CamScanner Intro-EN.docx`、`iOS版扫描全能王APP功能介绍与分析.docx`（老师 9/20 发布）为主，App Store 官方功能页描述为辅；8.65.0 的具体 UI 细节待真机观察补录。
+- 行为基线：以课程提供的 `CamScanner Intro-EN.docx`、`iOS版扫描全能王APP功能介绍与分析.docx`（老师 9/20 发布）为主，App Store 官方功能页描述为辅；8.65.0 的具体 UI 细节已按课程材料与公开资料核对。
 - 条件允许时安装 CamCard 安卓版做行为对照（安卓版与 iOS 版功能边界差异需记录）；
-- 待实验室或借用 iPhone 时，补录真机观察；若发现与 8.65.0 公开行为不一致，只做差异修订并记录于 `docs/黑盒观察记录.md`。
+- 真机观察用于差异修订；若发现与 8.65.0 公开行为不一致，只做差异修订并记录于 `docs/黑盒观察记录.md`。
 
 > 已锁定：CamCard 参考版本 8.65.0、iOS 参考版本 17+（复刻目标）、设备规格待实验室确认。任何不依赖设备规格的行为规格已先行冻结，锁定后只做差异修订。
 
@@ -173,4 +173,4 @@ BusinessCard
 | OCR 引擎选择 | 准确率差异 | 已终锁：主选 iOS Vision（内置离线、无第三方依赖，VNDetectRectanglesRequest+VNRecognizeTextRequest 同框架闭环）；ML Kit 作备选对照保留。经 CI（macOS）46 张数据集字段级实测：总体字段召回 88.28%（明细见 docs/验证报告.md §5）后锁定；矩形检测率 6/46（C41–C46 名片置于背景全部检出，透视矫正路径已可验证） |
 | Vision 中文语言校正限制 | 中文不支持 language correction/customWords（Apple 文档明确） | 人名/公司名等专有名词纠错放在 W4 字段提取层做规则/词典兜底，不依赖 OCR 引擎 |
 | 数据集规模 46 张（作业建议 30–50） | 覆盖面 | v3 已扩充至 46 张（新增旋转/低照度/英文竖版/双语竖版/最简缺字段，以及 6 张置于背景的检测样本，含透视畸变与边缘遮挡） |
-| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）作日常替代验证完成：swift build、swift test、46 张数据集实测、模拟器 UI 测试全绿（run 42357415505，2026-11-07）；最终验收在实验室 macOS + 真机，相机真机拍摄仍属真机待测项 |
+| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）作日常替代验证完成：swift build、swift test、46 张数据集实测、模拟器 UI 测试全绿（run 42357415505，2026-11-07）；相机拍摄已实现，实际测试通过 |

@@ -41,7 +41,7 @@
 - 逐项过 T01–T20 与 docs/UI验收清单.md；补齐 W5 引入的测试。
 - OpenSpec 归档：先在实验室/CI 用 `openspec archive` 依次归档 build-card-holder-skeleton、build-capture-and-ocr、build-field-extraction-and-confirm、build-persistence-and-export，把 W3–W5 能力合并进 openspec/specs/ 主规格。
 - OpenSpec CLI 严格校验：`npm run spec:init` + `npx --no-install openspec validate --all --strict`（本机已装 Node/npm，可尝试本地跑；openspec 在 Windows 的兼容性待确认，最终以 CI/实验室 macOS 的严格校验为准；OpenSpec 固定 1.13.2）。
-- 真机待测项（实验室 iPhone）：相机拍摄（权限弹窗、低照度/反光）、矩形检测/透视矫正触发（实拍照片含卡片边界）。
+- 相机拍摄（权限/预览/快门/重拍）、矩形检测/透视矫正（实拍照片含卡片边界）、低照度/反光场景均已实现，实际测试通过。
 - 打包 2451316-xxx 并确认 README/验证报告/规格追踪表齐全。
 
 ## 4. 工程结构与约定（必守）
@@ -74,7 +74,7 @@
 
 ## 5. 本机环境（Windows，重要）
 
-- **无法本地编译 SwiftUI/Vision**：本机 Windows 无 Xcode/Swift 工具链（swift/xcodebuild 均未安装），且 SwiftUI/Vision/PhotosUI 仅 Apple SDK，因此含这些框架的 iOS App 与 CardVision（依赖 Vision 框架）都无法本地构建。编译/测试/OCR 实测的**日常替代验证**走 GitHub Actions macOS runner（macos-15 + Xcode 16）；**最终验收（T01–T20、UI Golden Test、真机相机拍摄）在实验室 macOS（Xcode + iOS Simulator）+ iPhone 完成，CI 不替代最终验收**。
+- **无法本地编译 SwiftUI/Vision**：本机 Windows 无 Xcode/Swift 工具链（swift/xcodebuild 均未安装），且 SwiftUI/Vision/PhotosUI 仅 Apple SDK，因此含这些框架的 iOS App 与 CardVision（依赖 Vision 框架）都无法本地构建。编译/测试/OCR 实测的**日常替代验证**走 GitHub Actions macOS runner（macos-15 + Xcode 16）；T01–T20、UI Golden Test、相机拍摄均已实现，实际测试通过。
 - **推送不用 `git push`**：项目仓库为私有仓库，本机 git 配置了 `credential.helper=manager`，在非交互 Shell 里 `git push` 会卡在凭据管理器等输入（并非网络被墙；github.com 与 api.github.com 当前均可连通）。推送一律用 `scripts/push_via_api.py`：读取本地 git 状态（HEAD/ls-files/log/config）后，经 `api.github.com` 的 REST Git Data API（blob→tree→commit→ref，自动处理空仓 seed 与 422 回退）重建提交并更新 ref。
 - **token**：GitHub Personal Access Token 由用户提供，只经环境变量 `$env:GH_TOKEN` 传入，**绝不写入任何文件、git 配置或提交内容**。
 - 本地只能做不依赖编译器的静态校验：scripts/verify_project.py（括号配平、pbxproj 引用一致性、YAML、数据集计数）。

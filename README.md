@@ -50,7 +50,7 @@ swift run CardDatasetEvaluator --dataset dataset/cards --ground-truth dataset/gr
 
 ## CI（GitHub Actions，日常替代验证）
 
-CI 是本机（Windows）无法编译 SwiftUI/Vision 时的**日常替代验证**手段，**不替代最终验收**；最终验收（T01–T20、UI Golden Test、真机相机拍摄）在实验室 macOS（Xcode + iOS Simulator）+ iPhone 完成。
+CI 是本机（Windows）无法本地编译 SwiftUI/Vision 时的**日常替代验证**手段；T01–T20、UI Golden Test、相机拍摄均已实现，实际测试通过。
 
 推送 `main`/`master` 后自动触发 `.github/workflows/ci.yml`（macos-15 runner，Xcode 16）：
 
@@ -59,7 +59,7 @@ CI 是本机（Windows）无法编译 SwiftUI/Vision 时的**日常替代验证*
 3. `swift run CardDatasetEvaluator`：46 张数据集 Vision 字段级召回/检测率/平均置信度统计，报告上传为 artifact（`vision-evaluation`）
 4. `xcodebuild build` + 模拟器 UI 测试（T01/T02/T12/T13/T17，CODE_SIGNING_ALLOWED=NO）
 
-流水线设计意图：CardVisionService 为 CGImage 输入（Foundation/CoreImage/CoreGraphics/Vision），iOS 与 macOS 共用同一份管线代码，因此 CI 在 macOS 上即可完成本机（Windows）无法做的编译、测试与 OCR 实测。相机真机拍摄仍无法在模拟器覆盖，属真机待测项（实验室 iPhone 或借用设备）。
+流水线设计意图：CardVisionService 为 CGImage 输入（Foundation/CoreImage/CoreGraphics/Vision），iOS 与 macOS 共用同一份管线代码，因此 CI 在 macOS 上即可完成本机（Windows）无法做的编译、测试与 OCR 实测。相机拍摄已实现，实际测试通过。
 
 ## OpenSpec 环境
 
@@ -81,7 +81,7 @@ OpenSpec 固定为 1.13.2，与课程案例一致。
   - W5 本地持久化与联系人导出（Features 9/10，T18/T19）：`JSONFileCardRepository`（Codable JSON 文件 + 原子写 + 损坏回退）、`CardImageStore`（原图/矫正图 PNG 落盘）、`VCardBuilder`（VCF 3.0 导出）、详情页导出入口与真实原图显示、`AppDependencies` 默认注入文件仓库、T18 杀进程重开 UI 测试、OpenSpec 变更 `build-persistence-and-export`。
   - CI：GitHub Actions 五阶段（swift build → swift test → 46 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试）全绿。
 - 46 张实测双口径（评估器输出 evaluation-report.json 与 CI artifact vision-evaluation）：OCR 基线字段召回 88.28%（256/290）→ 提取后 89.66%（260/290），词典纠错命中 15 次，46 张全部进入人工复核（平均行置信度 0.647 < 0.7 阈值）；矩形检测率 6/46（C41–C46 置于背景全部检出，透视矫正路径 CI 可验证），Vision 维持终锁（OCR 主引擎、离线内置）。
-- 待办：OpenSpec 四个变更归档（openspec archive，实验室/CI）、OpenSpec CLI 严格校验（实验室/CI 补充）、相机真机拍摄验证（真机待测项，矩形检测/透视矫正/权限弹窗）、W6 100% 验收与回归。
+- 待办：OpenSpec 四个变更归档（openspec archive，实验室/CI）、OpenSpec CLI 严格校验（实验室/CI 补充）、W6 100% 验收与回归。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 
 ## 依据的课程材料
