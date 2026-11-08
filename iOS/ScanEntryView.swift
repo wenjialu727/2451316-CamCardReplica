@@ -52,9 +52,15 @@ struct ScanEntryView: View {
                 ProgressView("识别中…")
             }
 
-            Text("相机拍摄需要真机；模拟器请使用相册导入")
+#if targetEnvironment(simulator)
+            Text("模拟器无摄像头，请使用相册导入")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
+#else
+            Text("支持相机拍摄或从相册导入名片")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+#endif
 
             Spacer()
         }
@@ -216,14 +222,16 @@ struct ScanEntryView: View {
 
     private static func placeholderImage(width: Int = 720, height: Int = 440) -> CGImage {
         let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
-        let pixels = Data(repeating: 226, count: width * height * 4)
-        guard let provider = CGDataProvider(data: pixels as CFData),
-              let image = CGImage(
-                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-                space: colorSpace, bitmapInfo: bitmapInfo, provider: provider,
-                decode: nil, shouldInterpolate: false, intent: .defaultIntent
-              ) else {
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            fatalError("cannot create placeholder CGContext")
+        }
+        context.setFillColor(CGColor(red: 0.88, green: 0.88, blue: 0.90, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        guard let image = context.makeImage() else {
             fatalError("cannot create placeholder image")
         }
         return image
