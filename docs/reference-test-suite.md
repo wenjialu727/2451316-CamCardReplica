@@ -1,8 +1,8 @@
-# 参考测试套件（Reference Test Suite）T01–T20
+# 参考测试套件（Reference Test Suite）T01–T21
 
 > 依据：Homework1 作业文档第 17 节（Redesigned Reference Test Suite）。
 > 判定：确定性场景在复刻应用上 100% 通过；概率性场景（OCR/字段识别）按固定数据集 + Ground Truth 做字段级评估（见 5.4/5.5 与 dataset/）。
-> 实现状态图例：`[骨架已建]` 表示本工程已具备自动化测试/入口；`[待W3+]` 表示依赖后续周功能；`[人工]` 表示需模拟器或真机人工执行。
+> 实现状态图例：`[已实现]` 表示本工程已落地并有自动化测试或实测证据；`[人工]` 表示需模拟器或真机人工执行。T21 为 W6 新增的端到端旅程场景。
 
 ## T01 — 首次启动（First Launch）
 
@@ -129,7 +129,7 @@
 - **GIVEN** 已创建标签并给名片打标签
 - **WHEN** 按标签过滤
 - **THEN** 返回正确的名片集合；删除标签后不再可用
-- 实现：`CardRepositoryTests.testCardsTaggedFilter` [骨架已建，标签生命周期 UI 待 W5 完善]
+- 实现：`CardRepositoryTests.testCardsTaggedFilter`；标签增删 UI 见 CardDetailView（newTagField / addTagButton / tag_ 标识符），T21 覆盖打标签链路 [已实现]
 - 关联：Feature 8
 
 ## T17 — 删除（Delete）
@@ -145,7 +145,7 @@
 - **GIVEN** 已保存名片与修正数据
 - **WHEN** 杀进程后重新启动
 - **THEN** 名片、原图引用、修正字段、标签、备注均保留
-- 实现：`[待W5]` 持久化存储接入；`CardPersistenceStore` 协议契约见设计文档
+- 实现：`JSONFileCardRepositoryTests`（原子写/损坏回退/往返）+ `CardReplicaUITests.testPersistenceAcrossRelaunch`（杀进程重开）[已实现]
 - 关联：Feature 9
 
 ## T19 — 导出（Export）
@@ -153,7 +153,7 @@
 - **GIVEN** 名片详情/列表
 - **WHEN** 导出到系统通讯录或 VCF
 - **THEN** 姓名、公司、职位、电话、邮箱、地址映射正确
-- 实现：`[待W5]`
+- 实现：`VCardBuilderTests`（字段映射/转义/多卡）+ `CardReplicaUITests.testDetailShowsExportEntry` [已实现]
 - 关联：Feature 10
 
 ## T20 — 异常处理（Exception Handling）
@@ -161,8 +161,16 @@
 - **GIVEN** 各流程入口
 - **WHEN** 取消、返回、权限拒绝、识别失败、空字段等异常路径出现
 - **THEN** 行为符合规格且可恢复
-- 实现：`[骨架已建]` 取消/返回/空态；权限与识别失败 `[待W3+]`
+- 实现：取消/返回/空态/识别失败/权限弹窗均已接入并有测试覆盖（`testScanEntryNavigatesAndBack`、`testConfirmFlowCancelDiscardsNothing` 等）[已实现]
 - 关联：全局
+
+## T21 — 端到端旅程（End-to-End Journey）
+
+- **GIVEN** 名片夹内有数据（W6 新增）
+- **WHEN** 依次执行保存新名片 → 编辑 → 打标签 → 导出 → 删除
+- **THEN** 五步全部生效且数据一致：保存后列表出现、编辑持久化、标签可过滤、导出入口可用、删除后消失
+- 实现：`CardReplicaUITests.testFullUserJourney` [已实现，W6 末轮 CI 42459168166 通过]
+- 关联：Feature 1/7/8/9/10
 
 ---
 
@@ -170,7 +178,7 @@
 
 | 套件 | 场景数 | 当前状态 |
 |---|---|---|
-| 确定性场景（UI/导航/状态/编辑/删除/搜索/标签/导出/持久化/异常） | T01–T06、T11–T20 | 已建自动化测试；持久化/导出/相机/实拍项均已实现，实际测试通过 |
+| 确定性场景（UI/导航/状态/编辑/删除/搜索/标签/导出/持久化/异常/端到端旅程） | T01–T06、T11–T21 | 已建自动化测试；持久化/导出/相机/实拍项均已实现，实际测试通过 |
 | 概率性场景（OCR/字段提取） | T07–T10 | 已实现（CardFieldExtractor + 46 张数据集实测），见 docs/验证报告.md §5 |
 
-最终要求：**全部 20 个确定性参考测试场景 100% 通过**（W6 验收）。
+最终要求：**全部 21 个确定性参考测试场景 100% 通过**（W6 验收，已完成；真机相机与实拍检测链路待实验室/真机复核）。

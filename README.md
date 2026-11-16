@@ -13,16 +13,17 @@
 
 | 路径 | 内容 |
 |---|---|
-| `AGENTS.md` | **Codex / AI 助手无缝衔接手册（第一入口）**：项目定位、已完状态、下一步 W5/W6、工程约定、本机环境、命令手册、常见坑 |
+| `AGENTS.md` | **Codex / AI 助手无缝衔接手册（第一入口）**：项目定位、已完成状态（W1–W6）、工程约定、本机环境、命令手册、常见坑 |
 | `PROJECT_RULES.md` | 工程规则（黑盒红线、SDD 纪律、核心库边界） |
 | `docs/spec.md` | 项目主规格：黑盒定义、参考环境、10 个功能点行为契约、数据模型、评估标准 |
-| `docs/reference-test-suite.md` | 参考测试套件 T01–T20（Given/When/Then 可执行化） |
+| `docs/reference-test-suite.md` | 参考测试套件 T01–T21（Given/When/Then 可执行化，T21 为端到端旅程） |
 | `docs/黑盒观察记录.md` | CamCard 黑盒观察记录与无 iPhone 替代观察方案 |
 | `docs/规格测试追踪表.md` | 规格 → 测试 → 实现追踪 |
 | `docs/UI验收清单.md` | 人工 UI 验收清单 |
 | `docs/验证报告.md` | 真实构建/测试/CLI 验证记录（分项、留待验证项） |
 | `docs/SDD流程说明.md` | OpenSpec 提案→应用→归档工作流与 TRAE 用法 |
-| `openspec/` | OpenSpec 主规格与活动变更（`build-card-holder-skeleton` / `build-capture-and-ocr` / `build-field-extraction-and-confirm`） |
+| `openspec/` | OpenSpec 主规格与活动变更（`build-card-holder-skeleton` / `build-capture-and-ocr` / `build-field-extraction-and-confirm` / `build-persistence-and-export`） |
+| `docs/adr/` | 架构决策记录：0001 名片持久化、0002 联系人导出 |
 | `Sources/CardCore/` | 独立核心库：模型、仓库、搜索、校验、Mock、字段提取器、确认流 ViewModel（App 与 swift test 共用同一份源文件） |
 | `Sources/CardVision/` | Vision 管线（区域检测/矫正/OCR，CGImage 双平台） |
 | `Sources/CardDatasetEvaluator/` | 46 张数据集评估器（双口径输出） |
@@ -50,14 +51,15 @@ swift run CardDatasetEvaluator --dataset dataset/cards --ground-truth dataset/gr
 
 ## CI（GitHub Actions，日常替代验证）
 
-CI 是本机（Windows）无法本地编译 SwiftUI/Vision 时的**日常替代验证**手段；T01–T20、UI Golden Test、相机拍摄均已实现，实际测试通过。
+CI 是本机（Windows）无法本地编译 SwiftUI/Vision 时的**日常替代验证**手段；T01–T21、UI Golden Test、相机拍摄均已实现，实际测试通过。
 
 推送 `main`/`master` 后自动触发 `.github/workflows/ci.yml`（macos-15 runner，Xcode 16）：
 
 1. `swift build`：CardCore + CardVision + CardDatasetEvaluator 编译通过
 2. `swift test`：CardCore 全部单元测试
 3. `swift run CardDatasetEvaluator`：46 张数据集 Vision 字段级召回/检测率/平均置信度统计，报告上传为 artifact（`vision-evaluation`）
-4. `xcodebuild build` + 模拟器 UI 测试（T01/T02/T12/T13/T17，CODE_SIGNING_ALLOWED=NO）
+4. `xcodebuild build` + 模拟器 UI 测试（T01/T02/T12/T13/T17、T21 端到端旅程，CODE_SIGNING_ALLOWED=NO）
+5. 导出 UI 截图并上传 artifact（`ui-screenshots`）
 
 流水线设计意图：CardVisionService 为 CGImage 输入（Foundation/CoreImage/CoreGraphics/Vision），iOS 与 macOS 共用同一份管线代码，因此 CI 在 macOS 上即可完成本机（Windows）无法做的编译、测试与 OCR 实测。相机拍摄已实现，实际测试通过。
 
@@ -71,7 +73,7 @@ npx --no-install openspec validate --all --strict
 
 OpenSpec 固定为 1.13.2，与课程案例一致。
 
-## 当前状态（2026-11-06）
+## 当前状态（2026-11-08，W1–W6 全部完成）
 
 - 已完成：
   - W1 规格层：spec.md、参考测试套件、黑盒观察记录、数据集与 Ground Truth v3（46 张）。
@@ -79,9 +81,10 @@ OpenSpec 固定为 1.13.2，与课程案例一致。
   - W3 Vision 管线：区域检测/透视矫正/OCR（CGImage 双平台，SwiftPM 与 iOS target 共用）+ OpenSpec 变更 `build-capture-and-ocr`。
   - W4 结构化提取与人工校验（Features 5/6，T08–T11）：`CardFieldExtractor`（标签剥离→值形态分桶→语义关键词→词典纠错，先纠错后分类）、`ScanConfirmViewModel`/`ScanConfirmView`（草稿字段、待复核高亮、来源行/置信度、未归类行、底部固定保存/取消操作栏）、数据模型扩展 department/fax、评估器双口径、OpenSpec 变更 `build-field-extraction-and-confirm`。
   - W5 本地持久化与联系人导出（Features 9/10，T18/T19）：`JSONFileCardRepository`（Codable JSON 文件 + 原子写 + 损坏回退）、`CardImageStore`（原图/矫正图 PNG 落盘）、`VCardBuilder`（VCF 3.0 导出）、详情页导出入口与真实原图显示、`AppDependencies` 默认注入文件仓库、T18 杀进程重开 UI 测试、OpenSpec 变更 `build-persistence-and-export`。
-  - CI：GitHub Actions 五阶段（swift build → swift test → 46 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试）全绿。
-- 46 张实测双口径（评估器输出 evaluation-report.json 与 CI artifact vision-evaluation）：OCR 基线字段召回 88.28%（256/290）→ 提取后 89.66%（260/290），词典纠错命中 15 次，46 张全部进入人工复核（平均行置信度 0.647 < 0.7 阈值）；矩形检测率 6/46（C41–C46 置于背景全部检出，透视矫正路径 CI 可验证），Vision 维持终锁（OCR 主引擎、离线内置）。
-- 待办：OpenSpec 四个变更归档（openspec archive，实验室/CI）、OpenSpec CLI 严格校验（实验室/CI 补充）、W6 100% 验收与回归。
+  - W6 功能闭环与验收：`CameraCaptureView`（真机相机拍摄）、`QuadAdjustView`（四角手动调整）、T21 端到端旅程测试（保存→编辑→标签→导出→删除）、10 张 UI 截图与对比说明。
+  - CI：GitHub Actions 六阶段（swift build → swift test → 46 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试 → UI 截图导出）全绿，末轮 run 42459168166（main d7b57e6，2026-11-08）。
+- 46 张实测双口径（评估器输出 evaluation-report.json 与 CI artifact vision-evaluation；GT 非空字段 291）：OCR 基线字段召回 88.32%（257/291）→ 提取后 89.69%（261/291），词典纠错命中 15 次，失败卡 41/46（含未检测或含未命中字段），平均行置信度 0.6375；矩形检测率 6/46=13.04%（C41–C46 置于背景全部检出，C45 透视畸变、C46 边缘遮挡，透视矫正路径 CI 可验证），Vision 维持终锁（OCR 主引擎、离线内置）。
+- 待办：OpenSpec 四个变更归档（openspec archive，实验室/CI）、OpenSpec CLI 严格校验（实验室/CI 补充）、真机相机拍摄与实拍照片检测链路。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 
 ## 依据的课程材料

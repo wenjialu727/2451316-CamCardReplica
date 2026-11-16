@@ -28,8 +28,8 @@ TRAE 聊天命令使用连字符（`/opsx-propose` 等）；CLI 命令写在终�
 | build-card-holder-skeleton | W1–W2 | 已完成（数据模型、仓库、名片夹首页、详情页、扫描入口、单测与 UI 测试；待归档） |
 | build-capture-and-ocr | W3 | 已完成（相机入口/相册导入、区域检测、透视矫正、OCR 中间态；待归档） |
 | build-field-extraction-and-confirm | W4 | 已完成（结构化提取、词典纠错、人工确认闭环；待归档） |
-| build-persistence-and-export | W5 | 本地持久化、VCF/通讯录导出 |
-| final-acceptance | W6 | T01–T20 全通过、误差分析、回归、openspec archive 与严格校验 |
+| build-persistence-and-export | W5 | 已完成（JSON 文件持久化、图片落盘、VCF 导出、T18/T19；待归档） |
+| final-acceptance | W6 | T01–T21 全通过（含 T21 端到端旅程）、误差分析、回归、10 张截图；openspec archive 与严格校验待实验室/CI |
 
 ## 4. 常用命令
 
