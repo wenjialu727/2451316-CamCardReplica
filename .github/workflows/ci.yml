@@ -25,7 +25,7 @@ jobs:
       - name: Unit tests (CardCore)
         run: swift test
 
-      - name: Vision evaluation over 40-card dataset
+      - name: Vision evaluation over 46-card dataset
         run: swift run CardDatasetEvaluator --dataset dataset/cards --ground-truth dataset/ground_truth.json --output evaluation-report.json
         # The full JSON report is also printed to stdout for the log.
 
