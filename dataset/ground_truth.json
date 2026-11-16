@@ -2,7 +2,7 @@
   "dataset_version": "v3",
   "generated": "2026-11-06",
   "count": 46,
-  "description": "44 fictional business cards with field-level ground truth; C41-C44 place cards on a desk background for region detection. All data is fictional (example.com domains, placeholder numbers).",
+  "description": "46 fictional business cards with field-level ground truth; C41-C46 place cards on a desk background for region detection (C45 perspective distortion, C46 edge occlusion). All data is fictional (example.com domains, placeholder numbers).",
   "cards": [
     {
       "id": "C01",

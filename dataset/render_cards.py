@@ -300,7 +300,7 @@ CARD_SPECS = [
          fields=dict(name="钱伟", company="金桥物流", jobTitle="调度主管", mobile="+86-135-0000-8080", phone="", fax="",
                      email="", website="", address="", department="", notes=""),
          gt_notes="仅有姓名公司职位与一个手机号（T09 强用例）"),
-    # ---- 检测/矫正 (C41-C44)：名片置于桌面背景、四周留白，触发区域检测 ----
+    # ---- 检测/矫正 (C41-C46)：名片置于桌面背景、四周留白，触发区域检测；C45 透视畸变、C46 边缘遮挡 ----
     dict(id="C41", category="detection", layout="horizontal", quality="clean", bg="#ffffff", accent="#1f4e79",
          font=FONT_YH, placed=True, placed_scale=0.70, placed_angle=0,
          fields=dict(name="王建国", company="华诚科技", jobTitle="技术总监", mobile="+86-138-0000-1234", phone="", fax="",
@@ -556,8 +556,9 @@ def build_ground_truth():
         "dataset_version": "v3",
         "generated": "2026-11-06",
         "count": len(cards),
-        "description": "44 fictional business cards with field-level ground truth; "
-                       "C41-C44 place cards on a desk background for region detection. "
+        "description": "46 fictional business cards with field-level ground truth; "
+                       "C41-C46 place cards on a desk background for region detection "
+                       "(C45 perspective distortion, C46 edge occlusion). "
                        "All data is fictional (example.com domains, placeholder numbers).",
         "cards": cards,
     }
