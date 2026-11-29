@@ -28,8 +28,14 @@ public enum VCardBuilder {
         if !card.mobile.isEmpty {
             lines.append("TEL;TYPE=CELL:\(escape(card.mobile))")
         }
+        if !card.mobile2.isEmpty {
+            lines.append("TEL;TYPE=CELL:\(escape(card.mobile2))")
+        }
         if !card.phone.isEmpty {
             lines.append("TEL;TYPE=WORK:\(escape(card.phone))")
+        }
+        if !card.phone2.isEmpty {
+            lines.append("TEL;TYPE=WORK:\(escape(card.phone2))")
         }
         if !card.fax.isEmpty {
             lines.append("TEL;TYPE=FAX:\(escape(card.fax))")

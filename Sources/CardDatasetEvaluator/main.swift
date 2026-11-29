@@ -34,6 +34,8 @@ private struct CardEvaluation: Codable {
     let extractionFields: [FieldMatch]
     let extractionCard: [String: String]
     let needsReviewCount: Int
+    /// Quarter turns chosen by the automatic orientation vote (0 = upright).
+    let appliedQuarterTurns: Int
 }
 
 private struct FieldMatch: Codable {
@@ -129,7 +131,7 @@ private func main() throws {
             perCard.append(CardEvaluation(
                 id: card.id, detected: false, lineCount: 0, averageConfidence: 0,
                 recognizedText: "<image load failed>", fields: [], extractionFields: [],
-                extractionCard: [:], needsReviewCount: 0
+                extractionCard: [:], needsReviewCount: 0, appliedQuarterTurns: 0
             ))
             continue
         }
@@ -181,7 +183,8 @@ private func main() throws {
             fields: fields,
             extractionFields: extractionFields,
             extractionCard: extractionCard,
-            needsReviewCount: extraction.needsReview.count
+            needsReviewCount: extraction.needsReview.count,
+            appliedQuarterTurns: result.appliedQuarterTurns
         ))
     }
 

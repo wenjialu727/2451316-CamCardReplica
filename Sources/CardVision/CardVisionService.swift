@@ -37,13 +37,25 @@ public struct NormalizedQuad: Sendable, Equatable {
         )
     }
 
-    /// A 10%-inset rectangle used as the starting point for manual adjustment.
+    /// Near-full-frame start for manual adjustment (2% inset). Starting at 10%
+    /// forced users to zoom the box out before trimming (peer review B2).
     public static let defaultCentered = NormalizedQuad(
-        topLeft: CGPoint(x: 0.1, y: 0.9),
-        topRight: CGPoint(x: 0.9, y: 0.9),
-        bottomLeft: CGPoint(x: 0.1, y: 0.1),
-        bottomRight: CGPoint(x: 0.9, y: 0.1)
+        topLeft: CGPoint(x: 0.02, y: 0.98),
+        topRight: CGPoint(x: 0.98, y: 0.98),
+        bottomLeft: CGPoint(x: 0.02, y: 0.02),
+        bottomRight: CGPoint(x: 0.98, y: 0.02)
     )
+}
+
+/// CGImage is immutable and safe to read from any thread, but CoreGraphics does
+/// not annotate it `Sendable`. Wrapping it lets the blocking Vision pipeline
+/// run off the main actor under Swift 6 concurrency checking (peer review R02).
+public struct SendableCGImage: @unchecked Sendable {
+    public let image: CGImage
+
+    public init(_ image: CGImage) {
+        self.image = image
+    }
 }
 
 /// Vision-based card pipeline (W3, Features 3-4):
@@ -78,9 +90,11 @@ public struct CardVisionService: Sendable {
     /// original image and records the miss for error analysis).
     public func detectCardRect(in cgImage: CGImage) throws -> VNRectangleObservation? {
         let request = VNDetectRectanglesRequest()
-        request.minimumAspectRatio = 0.4   // vertical cards ~0.61, horizontal ~1.64
-        request.maximumAspectRatio = 2.5
-        request.minimumSize = 0.3          // card should occupy a meaningful share
+        // Loosened from 0.4–2.5 / 0.3: cards that fill the frame, portrait cards
+        // and mild perspective were being rejected (40/46 misses, peer review B2).
+        request.minimumAspectRatio = 0.3   // vertical cards ~0.61, horizontal ~1.64
+        request.maximumAspectRatio = 3.0
+        request.minimumSize = 0.15
         request.maximumObservations = 1    // deterministic: keep the largest region
         let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
         try handler.perform([request])
@@ -138,6 +152,80 @@ public struct CardVisionService: Sendable {
         return context.createCGImage(oriented, from: oriented.extent) ?? cgImage
     }
 
+    // MARK: - Feature 3/4: automatic orientation (peer review R03)
+
+    /// Recognizes the (already cropped) card in the best of four quarter turns.
+    ///
+    /// Fast path: when 0° reaches the threshold (or yields nothing) it is adopted
+    /// without further OCR passes. Otherwise 90°/180°/270° are measured and the
+    /// decision is delegated to `OrientationVoting` (deterministic ties).
+    public func recognizeBestOrientation(
+        in cgImage: CGImage,
+        fastPathThreshold: Double = OrientationVoting.fastPathThreshold
+    ) throws -> (image: CGImage, ocr: OcrResult, quarterTurns: Int) {
+        let base = try recognizeText(in: cgImage)
+        if base.averageConfidence >= fastPathThreshold || base.isEmpty {
+            return (cgImage, base, 0)
+        }
+
+        var images: [CGImage] = [cgImage, cgImage, cgImage, cgImage]
+        var results: [OcrResult?] = [base, nil, nil, nil]
+        for turns in 1...3 {
+            let rotated = rotate(cgImage, quarterTurns: turns)
+            images[turns] = rotated
+            results[turns] = try? recognizeText(in: rotated)
+        }
+        let confidences = results.map { $0?.averageConfidence ?? 0 }
+        let chosen = OrientationVoting.bestQuarterTurns(
+            confidences: confidences,
+            fastPathThreshold: fastPathThreshold
+        )
+        guard let chosenOCR = results[chosen] else {
+            return (cgImage, base, 0)
+        }
+        return (images[chosen], chosenOCR, chosen)
+    }
+
+    // MARK: - Async entry points (peer review R02)
+
+    /// Runs the blocking detect → correct → orient → OCR pipeline off the main
+    /// actor. `VNImageRequestHandler.perform` is synchronous, so callers on the
+    /// UI layer must use this instead of `process(cgImage:)`.
+    public func processAsync(cgImage: CGImage) async throws -> CardScanPipelineResult {
+        let input = SendableCGImage(cgImage)
+        let service = self
+        return try await Task.detached(priority: .userInitiated) {
+            try service.process(cgImage: input.image)
+        }.value
+    }
+
+    /// Re-runs the pipeline from a user-supplied quadrilateral (manual region
+    /// adjustment / manual box selection), also off the main actor.
+    public func processCroppedAsync(cgImage: CGImage, quad: NormalizedQuad) async throws -> CardScanPipelineResult {
+        let input = SendableCGImage(cgImage)
+        let service = self
+        return try await Task.detached(priority: .userInitiated) {
+            let corrected = try service.perspectiveCorrect(input.image, quad: quad)
+            let oriented = try service.recognizeBestOrientation(in: corrected)
+            return CardScanPipelineResult(
+                original: input.image,
+                corrected: oriented.image,
+                ocr: oriented.ocr,
+                cardRect: quad,
+                appliedQuarterTurns: oriented.quarterTurns
+            )
+        }.value
+    }
+
+    /// Off-main-actor OCR for the confirmation page's manual rotation action.
+    public func recognizeTextAsync(in cgImage: CGImage) async throws -> OcrResult {
+        let input = SendableCGImage(cgImage)
+        let service = self
+        return try await Task.detached(priority: .userInitiated) {
+            try service.recognizeText(in: input.image)
+        }.value
+    }
+
     // MARK: - Feature 4: text recognition
 
     /// Recognize text with zh-Hans + en-US. The raw line-level result (text,
@@ -170,8 +258,8 @@ public struct CardVisionService: Sendable {
 
     // MARK: - Full pipeline
 
-    /// detect → correct → OCR. Every intermediate state is returned so the UI
-    /// and the error analysis can inspect what the engine actually saw.
+    /// detect → correct → orient → OCR. Every intermediate state is returned so
+    /// the UI and the error analysis can inspect what the engine actually saw.
     public func process(cgImage: CGImage) throws -> CardScanPipelineResult {
         let rect = try detectCardRect(in: cgImage)
         let corrected: CGImage
@@ -183,23 +271,39 @@ public struct CardVisionService: Sendable {
             quad = nil
             corrected = cgImage // miss recorded by caller via `cardRect == nil`
         }
-        let ocr = try recognizeText(in: corrected)
-        return CardScanPipelineResult(original: cgImage, corrected: corrected, ocr: ocr, cardRect: quad)
+        let oriented = try recognizeBestOrientation(in: corrected)
+        return CardScanPipelineResult(
+            original: cgImage,
+            corrected: oriented.image,
+            ocr: oriented.ocr,
+            cardRect: quad,
+            appliedQuarterTurns: oriented.quarterTurns
+        )
     }
 }
 
 /// Deterministic pipeline output: original, corrected and the raw OCR state.
 /// Platform-neutral (CGImage-based); the iOS layer wraps for display.
-public struct CardScanPipelineResult {
+/// `@unchecked Sendable` because CGImage is immutable and read-only here.
+public struct CardScanPipelineResult: @unchecked Sendable {
     public let original: CGImage
     public let corrected: CGImage
     public let ocr: OcrResult
     public let cardRect: NormalizedQuad?
+    /// Quarter turns chosen by the automatic orientation vote (0 = upright).
+    public let appliedQuarterTurns: Int
 
-    public init(original: CGImage, corrected: CGImage, ocr: OcrResult, cardRect: NormalizedQuad?) {
+    public init(
+        original: CGImage,
+        corrected: CGImage,
+        ocr: OcrResult,
+        cardRect: NormalizedQuad?,
+        appliedQuarterTurns: Int = 0
+    ) {
         self.original = original
         self.corrected = corrected
         self.ocr = ocr
         self.cardRect = cardRect
+        self.appliedQuarterTurns = appliedQuarterTurns
     }
 }

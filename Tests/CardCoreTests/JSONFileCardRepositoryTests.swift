@@ -110,4 +110,76 @@ final class JSONFileCardRepositoryTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: imageStore.url(for: "original.png").path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: imageStore.url(for: "processed.png").path))
     }
+
+    // MARK: - Transactional writes (peer review A3)
+
+    /// Makes the store path itself a directory, so every JSON write throws.
+    private func repositoryWithUnwritableStore() throws -> JSONFileCardRepository {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("JSONFileCardRepositoryFailing-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fileURL = dir.appendingPathComponent("cards.json", isDirectory: true)
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
+        return JSONFileCardRepository(fileURL: fileURL)
+    }
+
+    func testSaveFailureLeavesMemoryUnchanged() async throws {
+        let repo = try repositoryWithUnwritableStore()
+        let card = TestSupport.card(name: "写盘失败")
+
+        do {
+            try await repo.save(card)
+            XCTFail("Expected the write to fail")
+        } catch {
+            // expected: persist error propagates
+        }
+
+        let all = try await repo.fetchAll()
+        XCTAssertTrue(all.isEmpty, "failed save must not commit the card to memory")
+        let fetched = try await repo.fetch(id: card.id)
+        XCTAssertNil(fetched)
+    }
+
+    func testUpdateFailureKeepsPreviousValue() async throws {
+        let url = try tempFileURL()
+        let card = TestSupport.card(name: "原名")
+        let repo = JSONFileCardRepository(fileURL: url)
+        try await repo.save(card)
+
+        // Turn the store path into a directory so the next write throws.
+        try FileManager.default.removeItem(at: url)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+
+        var updated = card
+        updated.name = "改后名"
+        do {
+            try await repo.save(updated)
+            XCTFail("Expected the write to fail")
+        } catch {
+            // expected
+        }
+
+        let current = try await repo.fetch(id: card.id)
+        XCTAssertEqual(current?.name, "原名", "failed update must keep the previous committed value")
+    }
+
+    func testDeleteFailureKeepsCardInMemory() async throws {
+        let url = try tempFileURL()
+        let card = TestSupport.card(name: "留守")
+        let repo = JSONFileCardRepository(fileURL: url)
+        try await repo.save(card)
+
+        try FileManager.default.removeItem(at: url)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+
+        do {
+            try await repo.delete(id: card.id)
+            XCTFail("Expected the write to fail")
+        } catch {
+            // expected
+        }
+
+        let all = try await repo.fetchAll()
+        XCTAssertEqual(all.map(\.name), ["留守"], "failed delete must not drop the card from memory")
+    }
 }

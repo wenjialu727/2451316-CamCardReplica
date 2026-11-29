@@ -160,6 +160,94 @@ final class CardFieldExtractorTests: XCTestCase {
         XCTAssertEqual(field(result, .mobile), "+86-139-0000-7777")
     }
 
+    // MARK: - Second phone slots (peer review A2)
+
+    private func ocr(entries: [(text: String, confidence: Double)]) -> OcrResult {
+        OcrResult(lines: entries.map {
+            OcrResult.Line(text: $0.text, confidence: $0.confidence,
+                           normalizedRect: OcrResult.NormalizedRect(x: 0, y: 0, width: 1, height: 0.05))
+        })
+    }
+
+    func testT10_SecondMobileFillsMobile2AndThirdIsDropped() {
+        let result = extractor.extract(from: ocr(lines: [
+            "华诚科技", "王建国", "技术总监",
+            "手机 +86-138-0000-1111", "手机 +86-139-0000-2222", "手机 +86-137-0000-3333",
+        ]))
+        XCTAssertEqual(field(result, .mobile), "+86-138-0000-1111")
+        XCTAssertEqual(field(result, .mobile2), "+86-139-0000-2222")
+        XCTAssertEqual(result.card.mobile, "+86-138-0000-1111")
+        XCTAssertEqual(result.card.mobile2, "+86-139-0000-2222")
+        XCTAssertNotEqual(field(result, .mobile2), "+86-137-0000-3333", "third number has no slot")
+    }
+
+    func testT10_SecondOfficePhoneFillsPhone2() {
+        let result = extractor.extract(from: ocr(lines: [
+            "华中精密制造", "徐强", "销售总监",
+            "电话 027-8888-1234", "电话 027-8888-5678",
+        ]))
+        XCTAssertEqual(field(result, .phone), "027-8888-1234")
+        XCTAssertEqual(field(result, .phone2), "027-8888-5678")
+    }
+
+    func testT10_SecondMobileKeepsProvenance() {
+        let result = extractor.extract(from: ocr(lines: [
+            "华诚科技", "王建国", "手机 +86-138-0000-1111", "手机 +86-139-0000-2222",
+        ]))
+        let second = result.fields.first { $0.key == .mobile2 }
+        XCTAssertEqual(second?.sourceLine, "手机 +86-139-0000-2222")
+    }
+
+    // MARK: - Company vs job title (peer review R04)
+
+    func testR04_CompanySuffixBeatsJobTitleVocabulary() {
+        let result = extractor.extract(from: ocr(lines: [
+            "Summit Financial", "Daniel Miller", "Financial Advisor", "+1-555-010-6789",
+        ]))
+        XCTAssertEqual(field(result, .company), "Summit Financial")
+        XCTAssertEqual(field(result, .jobTitle), "Financial Advisor")
+        XCTAssertEqual(field(result, .name), "Daniel Miller")
+    }
+
+    func testR04_DesignDirectorStaysJobTitle() {
+        // "设计" is also a Chinese company suffix, but the line ENDS with 总监.
+        let result = extractor.extract(from: ocr(lines: ["华美装饰", "顾晓芸", "设计总监"]))
+        XCTAssertEqual(field(result, .jobTitle), "设计总监")
+        XCTAssertEqual(field(result, .company), "华美装饰")
+    }
+
+    func testR04_CompanyStillWinsOverNameShape() {
+        let result = extractor.extract(from: ocr(lines: ["Summit Financial", "Aurora Labs"]))
+        XCTAssertEqual(field(result, .company), "Summit Financial")
+    }
+
+    // MARK: - Review threshold (peer review B5)
+
+    func testB5_FieldAtPointSixIsNotFlagged() {
+        let result = extractor.extract(from: ocr(entries: [
+            (text: "华诚科技", confidence: 0.6),
+            (text: "王建国", confidence: 0.6),
+        ]))
+        XCTAssertFalse(result.fields.isEmpty)
+        XCTAssertTrue(result.needsReview.isEmpty, "0.6 is above the 0.5 threshold")
+    }
+
+    func testB5_FieldBelowHalfIsFlagged() {
+        let result = extractor.extract(from: ocr(entries: [
+            (text: "华诚科技", confidence: 0.4),
+            (text: "王建国", confidence: 0.4),
+        ]))
+        XCTAssertEqual(Set(result.needsReview.map(\.key)), [.company, .name])
+    }
+
+    func testB5_CorrectedFieldStaysFlaggedAtHighConfidence() {
+        let result = extractor.extract(from: ocr(entries: [
+            (text: "技术总脂", confidence: 0.95),
+        ]))
+        XCTAssertEqual(field(result, .jobTitle), "技术总监")
+        XCTAssertEqual(result.needsReview.map(\.key), [.jobTitle])
+    }
+
     // MARK: - Dictionary correction (W3 observed errors)
 
     func testDictionaryCorrection_JobTitle() {

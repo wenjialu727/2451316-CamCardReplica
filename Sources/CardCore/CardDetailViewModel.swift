@@ -15,7 +15,9 @@ public final class CardDetailViewModel: ObservableObject {
     @Published public var draftJobTitle = ""
     @Published public var draftDepartment = ""
     @Published public var draftMobile = ""
+    @Published public var draftMobile2 = ""
     @Published public var draftPhone = ""
+    @Published public var draftPhone2 = ""
     @Published public var draftFax = ""
     @Published public var draftEmail = ""
     @Published public var draftEmail2 = ""
@@ -64,7 +66,9 @@ public final class CardDetailViewModel: ObservableObject {
         updated.jobTitle = Self.trimmed(draftJobTitle)
         updated.department = Self.trimmed(draftDepartment)
         updated.mobile = Self.trimmed(draftMobile)
+        updated.mobile2 = Self.trimmed(draftMobile2)
         updated.phone = Self.trimmed(draftPhone)
+        updated.phone2 = Self.trimmed(draftPhone2)
         updated.fax = Self.trimmed(draftFax)
         updated.email = Self.trimmed(draftEmail)
         updated.email2 = Self.trimmed(draftEmail2)
@@ -136,7 +140,9 @@ public final class CardDetailViewModel: ObservableObject {
         draftJobTitle = card.jobTitle
         draftDepartment = card.department
         draftMobile = card.mobile
+        draftMobile2 = card.mobile2
         draftPhone = card.phone
+        draftPhone2 = card.phone2
         draftFax = card.fax
         draftEmail = card.email
         draftEmail2 = card.email2

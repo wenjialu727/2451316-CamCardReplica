@@ -1,0 +1,41 @@
+# Card Detection Specification (Delta)
+
+## Purpose
+MODIFIED 增量契约：放宽检测阈值以提升 46 卡数据集的区域命中（评审三2），并调整手动框选默认框为近全图。
+
+## MODIFIED Requirements
+
+### Requirement: Card region detection
+系统 SHALL 用 VNDetectRectanglesRequest 检测图像中的名片四边形区域，返回归一化角点（原点左下）。检测参数 SHALL 为 `minimumSize = 0.15`、`minimumAspectRatio = 0.3`、`maximumAspectRatio = 3.0`、`maximumObservations = 1`，使铺满画面与竖版名片不被尺寸/长宽比阈值拒绝。
+
+#### Scenario: Detect largest card
+- **WHEN** 图像中只有一张名片
+- **THEN** 检测返回该名片区域；无满足长宽比/尺寸阈值的区域时返回缺失而非崩溃
+
+#### Scenario: Card fills most of the frame
+- **WHEN** 名片占据画面绝大部分（小边尺寸占比 ≥ 0.15）
+- **THEN** 检测仍返回该名片区域，不因尺寸阈值过高被拒
+
+#### Scenario: Portrait-oriented card
+- **WHEN** 名片在画面中为竖版（长宽比约 0.3–0.6）
+- **THEN** 检测返回该区域，不因长宽比下限被拒
+
+### Requirement: Detection miss does not block pipeline
+检测失败时 SHALL 保留原图继续 OCR，并在结果中标记未检出区域，供人工介入与误差分析（T06）。
+
+#### Scenario: No region found
+- **WHEN** 未检测到名片区域
+- **THEN** 管线以原图继续 OCR，结果页标注「未检测到名片区域」
+
+## ADDED Requirements
+
+### Requirement: Manual quad default is near full frame
+手动框选/调整页在未提供初始四角时 SHALL 以近全图默认框（内缩 2%，四角约 0.02/0.98）为起点，而非 10% 内缩；提供初始四角时 SHALL 原样采用。
+
+#### Scenario: No initial quad
+- **WHEN** 以 `initialQuad == nil` 打开四角调整页
+- **THEN** 默认框几乎贴合整幅图像（每边内缩 2%），用户可直接微调
+
+#### Scenario: Initial quad preserved
+- **WHEN** 以检测到的四边形作为 `initialQuad` 打开调整页
+- **THEN** 初始框与传入四角一致，不被默认值覆盖

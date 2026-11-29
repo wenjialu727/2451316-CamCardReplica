@@ -1,0 +1,56 @@
+# Confirmation Specification (Delta)
+
+## Purpose
+MODIFIED 增量契约：确认页补「调整识别区域」入口（评审一4）、支持第二组电话字段（评审一2）、并在图片保存失败时给出可见反馈（评审一3）。
+
+## ADDED Requirements
+
+### Requirement: Region adjustment entry
+确认页 SHALL 提供「调整识别区域」入口，使检测成功（已有 `cardRect`）与检测失败（`nil`）两种情况下用户都能调整四角：以当前检测框或近全图默认框作为 `initialQuad` 打开四角调整页，确认后以新四角重跑「透视矫正 → 方向纠正 → OCR → 字段提取」并刷新确认页。
+
+#### Scenario: Adjust detected region
+- **WHEN** 自动检测到名片区域后，用户点击「调整识别区域」并拖动四角后确认
+- **THEN** 以新四角重新矫正与识别，确认页字段与原图/矫正图刷新，且不写入仓库
+
+#### Scenario: Adjust when detection missed
+- **WHEN** 未检测到名片区域时用户进入四角调整页
+- **THEN** 以近全图默认框打开，确认后按用户四角重新识别并进入确认页
+
+#### Scenario: Cancel adjustment keeps previous result
+- **WHEN** 用户在四角调整页取消
+- **THEN** 确认页保持调整前的识别结果不变
+
+### Requirement: Image save failure feedback
+保存过程中图片写盘失败时，确认页 SHALL 仍保存名片但把失败的图片引用置空，并向用户显示可见提示；名片 JSON 写盘失败时 SHALL 报错且不保存。
+
+#### Scenario: Image failure still saves card
+- **WHEN** 原图或矫正图写盘失败但名片保存成功
+- **THEN** 名片进入名片夹且图片引用为空，界面提示图片保存失败
+
+#### Scenario: Card save failure reports error
+- **WHEN** 名片 JSON 写盘失败
+- **THEN** 显示保存失败错误，名片不出现在名片夹，会话不显示为已保存
+
+## MODIFIED Requirements
+
+### Requirement: Editable confirmed fields
+确认页 SHALL 允许用户在保存前修改全部结构化字段（姓名/公司/职位/部门/手机/手机2/电话/电话2/传真/邮箱/邮箱2/网址/地址/备注），保存内容以用户修正后的值为准（T11）。
+
+#### Scenario: Manual correction persists
+- **WHEN** 用户把姓名字段从识别值改为正确值后保存
+- **THEN** 仓库中保存的名片姓名为修正后的值
+
+#### Scenario: Second phone editable
+- **WHEN** 名片有两个手机号并显示手机与手机2 两个输入项
+- **THEN** 用户可分别编辑两个号码，保存后 mobile 与 mobile2 各自持久化
+
+### Requirement: Provenance visibility
+确认页 SHALL 展示识别中间态：可查看原始 OCR 行输出（T07），并逐字段显示来源行与置信度；needsReview 字段 SHALL 以视觉标记高亮；当管线自动旋转过图像时 SHALL 显示「已自动旋转」标记。
+
+#### Scenario: Review banner
+- **WHEN** 存在 1 个及以上 needsReview 字段
+- **THEN** 确认页顶部显示待复核数量提示，且对应字段行显示来源行与置信度
+
+#### Scenario: Auto rotation marker
+- **WHEN** 管线对当前图像采用了非 0° 方向
+- **THEN** 确认页识别结果区显示「已自动旋转」标记

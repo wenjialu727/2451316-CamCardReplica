@@ -70,12 +70,12 @@
 - **共享核心**：SwiftPM 与 Xcode App Target 编译同一份 Sources/CardCore 源文件。**新增 Swift 文件必须同时注册进 pbxproj 四处**（PBXFileReference + PBXBuildFile + Group children + SourcesBuildPhase），否则 Xcode 构建报 cannot find type in scope（SwiftPM 侧自动拾取，Xcode 侧不会）。可跑 scripts/patch_pbxproj_w4.py 参考写法或用 verify_project.py 校验。
 - 业务逻辑在 ViewModel（@MainActor + ObservableObject），视图只做展示；核心值类型（BusinessCard 等）不 import SwiftUI。
 - UI 测试可寻址元素必须设 accessibilityIdentifier；UI 测试注入用 launchArguments（-uiTestSeededCards / -uiTestConfirmFlow）。
-- BusinessCard 字段顺序（memberwise 初始化器按声明序）：id, name, company, jobTitle, department, mobile, phone, fax, email, email2, website, address, tags, notes, originalImageFileName, processedImageFileName, createdAt。
+- BusinessCard 字段顺序（memberwise 初始化器按声明序）：id, name, company, jobTitle, department, mobile, mobile2, phone, phone2, fax, email, email2, website, address, tags, notes, originalImageFileName, processedImageFileName, createdAt。
 - 中文 UI 文案；无 emoji。
 
 ## 5. 本机环境（Windows，重要）
 
-- **无法本地编译 SwiftUI/Vision**：本机 Windows 无 Xcode/Swift 工具链（swift/xcodebuild 均未安装），且 SwiftUI/Vision/PhotosUI 仅 Apple SDK，因此含这些框架的 iOS App 与 CardVision（依赖 Vision 框架）都无法本地构建。编译/测试/OCR 实测的**日常替代验证**走 GitHub Actions macOS runner（macos-15 + Xcode 16）；T01–T21、UI Golden Test、相机拍摄均已实现，实际测试通过。
+- **无法本地编译 SwiftUI/Vision**：本机 Windows 无 Xcode/Swift 工具链（swift/xcodebuild 均未安装），且 SwiftUI/Vision/PhotosUI 仅 Apple SDK，因此含这些框架的 iOS App 与 CardVision（依赖 Vision 框架）都无法本地构建。编译/测试/OCR 实测的**日常替代验证**走 GitHub Actions macOS runner（macos-15 + Xcode 16）；T01–T21 与 UI 测试、相机拍摄均已实现，CI 覆盖构建/单测/46 卡数据集/模拟器 UI 测试，**相机权限弹窗与实拍检测链路未在真机验证**。
 - **推送不用 `git push`**：项目仓库为私有仓库，本机 git 配置了 `credential.helper=manager`，在非交互 Shell 里 `git push` 会卡在凭据管理器等输入（并非网络被墙；github.com 与 api.github.com 当前均可连通）。推送一律用 `scripts/push_via_api.py`：读取本地 git 状态（HEAD/ls-files/log/config）后，经 `api.github.com` 的 REST Git Data API（blob→tree→commit→ref，自动处理空仓 seed 与 422 回退）重建提交并更新 ref。
 - **token**：GitHub Personal Access Token 由用户提供，只经环境变量 `$env:GH_TOKEN` 传入，**绝不写入任何文件、git 配置或提交内容**。
 - 本地只能做不依赖编译器的静态校验：scripts/verify_project.py（括号配平、pbxproj 引用一致性、YAML、数据集计数）。

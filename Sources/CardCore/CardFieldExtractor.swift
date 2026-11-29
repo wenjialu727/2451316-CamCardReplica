@@ -3,7 +3,7 @@ import Foundation
 /// Structured field keys produced by the W4 extraction layer (Feature 5).
 /// Mirrors the BusinessCard schema plus the optional fields required by spec 5.5.
 public enum FieldKey: String, Codable, CaseIterable, Sendable {
-    case name, company, jobTitle, department, mobile, phone, fax, email, email2, website, address, notes
+    case name, company, jobTitle, department, mobile, mobile2, phone, phone2, fax, email, email2, website, address, notes
 
     /// The label a confirmation UI shows for this field.
     public var displayName: String {
@@ -13,7 +13,9 @@ public enum FieldKey: String, Codable, CaseIterable, Sendable {
         case .jobTitle: return "职位"
         case .department: return "部门"
         case .mobile: return "手机"
+        case .mobile2: return "手机2"
         case .phone: return "电话"
+        case .phone2: return "电话2"
         case .fax: return "传真"
         case .email: return "邮箱"
         case .email2: return "邮箱2"
@@ -104,7 +106,9 @@ public struct CardFieldExtractor: Sendable {
             case .field(let key, let rawValue):
                 let value = normalizeFieldValue(key, rawValue)
                 guard !value.isEmpty else { continue }
-                let targetKey: FieldKey = (key == .email && fields[.email] != nil) ? .email2 : key
+                // Second value of the same kind (email/mobile/phone) fills the
+                // dedicated second slot; a third one is dropped (deterministic).
+                guard let targetKey = slot(for: key, occupied: fields) else { continue }
                 merge(
                     field: targetKey,
                     value: value,
@@ -147,7 +151,10 @@ public struct CardFieldExtractor: Sendable {
         if let url = website(in: line) { return .field(.website, url) }
         if let (key, digits) = phone(in: line) { return .field(key, digits) }
 
-        // 3. Semantic keyword classification.
+        // 3. Semantic keyword classification. Company-suffix matching is decided
+        // before the job-title vocabulary so "Summit Financial" is a company,
+        // while "Financial Advisor" (no company suffix) stays a job title.
+        if isCompanyBySuffix(line) { return .field(.company, line) }
         if isJobTitle(line) { return .field(.jobTitle, line) }
         if isAddress(line) { return .field(.address, line) }
         if isDepartment(line) { return .field(.department, line) }
@@ -247,7 +254,7 @@ public struct CardFieldExtractor: Sendable {
         "合伙人", "董事", "首席", "主任", "专员", "代表", "助理",
         "Director", "Manager", "Officer", "Engineer", "Designer", "Consultant",
         "Partner", "Advisor", "Head", "Chief", "President", "Lead", "Analyst",
-        "Specialist", "Scientist", "Financial", "VP", "CTO", "CEO", "COO",
+        "Specialist", "Scientist", "VP", "CTO", "CEO", "COO",
     ]
 
     private func isJobTitle(_ line: String) -> Bool {
@@ -300,6 +307,15 @@ public struct CardFieldExtractor: Sendable {
             return !inCompany && !inAddress
         }
         return false
+    }
+
+    /// Strong company signal: the line ENDS with a company suffix (Chinese or
+    /// English). Checked before job titles so "Summit Financial" → company while
+    /// "设计总监" / "Financial Advisor" stay job titles.
+    private func isCompanyBySuffix(_ line: String) -> Bool {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if Self.companySuffixesZh.contains(where: { trimmed.hasSuffix($0) }) { return true }
+        return Self.companySuffixesEn.contains(where: { trimmed.hasSuffix($0) })
     }
 
     private func isCompany(_ line: String) -> Bool {
@@ -410,6 +426,19 @@ public struct CardFieldExtractor: Sendable {
 
     // MARK: - Merge & assembly
 
+    /// Where a classified value goes. The first value of a kind fills its own
+    /// slot; a second email/mobile/phone fills the second slot; further
+    /// duplicates return nil (dropped deterministically, peer review A2).
+    private func slot(for key: FieldKey, occupied: [FieldKey: ExtractedField]) -> FieldKey? {
+        guard occupied[key] != nil else { return key }
+        switch key {
+        case .email: return occupied[.email2] == nil ? .email2 : nil
+        case .mobile: return occupied[.mobile2] == nil ? .mobile2 : nil
+        case .phone: return occupied[.phone2] == nil ? .phone2 : nil
+        default: return nil
+        }
+    }
+
     /// First non-empty classification wins per field; later duplicates are
     /// ignored (deterministic, no overwriting).
     private func merge(
@@ -421,7 +450,10 @@ public struct CardFieldExtractor: Sendable {
         into fields: inout [FieldKey: ExtractedField]
     ) {
         guard fields[key] == nil else { return }
-        let needsReview = confidence < 0.7 || wasCorrected
+        // 0.5 instead of 0.7: the 46-card dataset averages ~0.65 line
+        // confidence, so 0.7 flagged every card and lost all signal (peer
+        // review B5). Dictionary corrections always stay flagged.
+        let needsReview = confidence < 0.5 || wasCorrected
         fields[key] = ExtractedField(
             key: key,
             value: value,
@@ -441,7 +473,9 @@ public struct CardFieldExtractor: Sendable {
             jobTitle: value(.jobTitle),
             department: value(.department),
             mobile: value(.mobile),
+            mobile2: value(.mobile2),
             phone: value(.phone),
+            phone2: value(.phone2),
             fax: value(.fax),
             email: value(.email),
             email2: value(.email2),
@@ -480,7 +514,9 @@ public extension BusinessCard {
         case .jobTitle: return jobTitle
         case .department: return department
         case .mobile: return mobile
+        case .mobile2: return mobile2
         case .phone: return phone
+        case .phone2: return phone2
         case .fax: return fax
         case .email: return email
         case .email2: return email2

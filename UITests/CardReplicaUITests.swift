@@ -274,6 +274,39 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: 5))
     }
 
+    // T11 (manual entry) — 加号手动输入 → 填写 → 保存 → 列表可见（评审一5）。
+    @MainActor
+    func testManualEntryCreatesCard() {
+        let app = launch(persistentStoreDir: tempStoreDir())
+        let manualEntry = app.buttons["manualEntry"]
+        XCTAssertTrue(manualEntry.waitForExistence(timeout: 5))
+        manualEntry.tap()
+
+        XCTAssertTrue(app.navigationBars["确认名片信息"].waitForExistence(timeout: 5))
+        // Blank mode: no OCR section for a card that was never scanned.
+        XCTAssertFalse(app.buttons["showRawOCR"].exists)
+
+        let nameField = app.textFields["confirm_name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5))
+        nameField.tap()
+        nameField.typeText("ManualTest")
+
+        let saveButton = app.buttons["confirmSave"]
+        saveButton.tap()
+
+        XCTAssertTrue(app.buttons["cardRow_ManualTest"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["名片夹"].exists)
+    }
+
+    // 区域调整入口（评审一4）：确认页对已检测到区域的图片提供调整按钮。
+    @MainActor
+    func testConfirmPageShowsRegionAdjustEntry() {
+        let app = launch(confirmFlow: true, persistentStoreDir: tempStoreDir())
+        app.buttons["scanEntry"].tap()
+        XCTAssertTrue(app.buttons["confirmSave"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["adjustRegion"].exists)
+    }
+
     @MainActor
     private func attachScreenshot(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

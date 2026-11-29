@@ -33,19 +33,31 @@ public actor JSONFileCardRepository: CardRepository {
         storage[id]
     }
 
+    /// Transactional save: memory is committed only after the JSON write
+    /// succeeds, so a failed write can never leave the session showing a card
+    /// that disappears on relaunch. Errors propagate unchanged.
     public func save(_ card: BusinessCard) async throws {
-        if storage[card.id] == nil {
-            insertionOrder.append(card.id)
+        var candidateStorage = storage
+        var candidateOrder = insertionOrder
+        if candidateStorage[card.id] == nil {
+            candidateOrder.append(card.id)
         }
-        storage[card.id] = card
-        try persist()
+        candidateStorage[card.id] = card
+        try persist(storage: candidateStorage, insertionOrder: candidateOrder)
+        storage = candidateStorage
+        insertionOrder = candidateOrder
     }
 
     public func delete(id: UUID) async throws {
-        guard let removed = storage.removeValue(forKey: id) else {
+        guard let removed = storage[id] else {
             throw CardRepositoryError.notFound(id)
         }
-        insertionOrder.removeAll { $0 == id }
+        var candidateStorage = storage
+        candidateStorage.removeValue(forKey: id)
+        let candidateOrder = insertionOrder.filter { $0 != id }
+        try persist(storage: candidateStorage, insertionOrder: candidateOrder)
+        storage = candidateStorage
+        insertionOrder = candidateOrder
         if let imageStore {
             if let name = removed.originalImageFileName {
                 try? imageStore.delete(name: name)
@@ -54,7 +66,6 @@ public actor JSONFileCardRepository: CardRepository {
                 try? imageStore.delete(name: name)
             }
         }
-        try persist()
     }
 
     public func search(query: String) async throws -> [BusinessCard] {
@@ -72,14 +83,16 @@ public actor JSONFileCardRepository: CardRepository {
     public func removeTagFromAllCards(_ tag: String) async throws {
         let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !normalized.isEmpty else { return }
-        for (id, var card) in storage {
+        var candidateStorage = storage
+        for (id, var card) in candidateStorage {
             card.tags = Set(card.tags.filter { $0.lowercased() != normalized })
-            storage[id] = card
+            candidateStorage[id] = card
         }
-        try persist()
+        try persist(storage: candidateStorage, insertionOrder: insertionOrder)
+        storage = candidateStorage
     }
 
-    private func persist() throws {
+    private func persist(storage: [UUID: BusinessCard], insertionOrder: [UUID]) throws {
         let cards = insertionOrder.compactMap { storage[$0] }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

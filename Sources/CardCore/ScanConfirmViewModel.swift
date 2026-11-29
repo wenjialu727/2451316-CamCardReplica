@@ -1,5 +1,19 @@
 import Combine
+import CoreGraphics
 import Foundation
+
+/// Outcome of persisting a scan: `saved` is true only when the card JSON
+/// landed; `imageWarning` is set when an image write failed but the card was
+/// still saved without that image reference (peer review A3).
+public struct ScanSaveOutcome: Equatable, Sendable {
+    public let saved: Bool
+    public let imageWarning: String?
+
+    public init(saved: Bool, imageWarning: String? = nil) {
+        self.saved = saved
+        self.imageWarning = imageWarning
+    }
+}
 
 /// W4 confirmation flow (Feature 6, T11): owns the editable draft derived from
 /// the extraction result, exposes which fields need review, and persists only
@@ -15,7 +29,9 @@ public final class ScanConfirmViewModel: ObservableObject {
     @Published public var draftJobTitle = ""
     @Published public var draftDepartment = ""
     @Published public var draftMobile = ""
+    @Published public var draftMobile2 = ""
     @Published public var draftPhone = ""
+    @Published public var draftPhone2 = ""
     @Published public var draftFax = ""
     @Published public var draftEmail = ""
     @Published public var draftEmail2 = ""
@@ -83,7 +99,9 @@ public final class ScanConfirmViewModel: ObservableObject {
             jobTitle: Self.trimmed(draftJobTitle),
             department: Self.trimmed(draftDepartment),
             mobile: Self.trimmed(draftMobile),
+            mobile2: Self.trimmed(draftMobile2),
             phone: Self.trimmed(draftPhone),
+            phone2: Self.trimmed(draftPhone2),
             fax: Self.trimmed(draftFax),
             email: Self.trimmed(draftEmail),
             email2: Self.trimmed(draftEmail2),
@@ -108,13 +126,70 @@ public final class ScanConfirmViewModel: ObservableObject {
         errorMessage = nil
     }
 
+    /// Persists the card images first, then the card itself, with the
+    /// combination contract from peer review A3:
+    /// - card JSON write fails → error, nothing saved, written images removed;
+    /// - image write fails → card saved with that reference left nil + warning;
+    /// - both succeed → card saved with both references.
+    @discardableResult
+    public func saveScan(
+        originalImage: CGImage,
+        correctedImage: CGImage?,
+        imageStore: CardImageStore
+    ) async -> ScanSaveOutcome {
+        guard canSave else {
+            _ = await save() // surfaces the empty-draft message
+            return ScanSaveOutcome(saved: false)
+        }
+
+        var originalName: String?
+        var writtenNames: [String] = []
+        var imageWarning: String?
+
+        let originalCandidate = UUID().uuidString + ".png"
+        do {
+            try imageStore.save(originalImage, name: originalCandidate)
+            originalName = originalCandidate
+            writtenNames.append(originalCandidate)
+        } catch {
+            imageWarning = "原图保存失败，已保存无图名片"
+        }
+
+        var processedName: String?
+        if let correctedImage {
+            let name = UUID().uuidString + ".png"
+            do {
+                try imageStore.save(correctedImage, name: name)
+                processedName = name
+                writtenNames.append(name)
+            } catch {
+                imageWarning = imageWarning ?? "矫正图保存失败，已保存无矫正图名片"
+            }
+        }
+
+        let saved = await save(
+            originalImageFileName: originalName,
+            processedImageFileName: processedName
+        )
+        guard saved else {
+            // The card never landed, so drop the images: no orphan files.
+            for name in writtenNames {
+                try? imageStore.delete(name: name)
+            }
+            return ScanSaveOutcome(saved: false)
+        }
+        return ScanSaveOutcome(saved: true, imageWarning: imageWarning)
+    }
+
     private func syncDraft(from card: BusinessCard) {
         draftName = card.name
         draftCompany = card.company
         draftJobTitle = card.jobTitle
         draftDepartment = card.department
         draftMobile = card.mobile
+        draftMobile2 = card.mobile2
         draftPhone = card.phone
+        draftPhone2 = card.phone2
         draftFax = card.fax
         draftEmail = card.email
         draftEmail2 = card.email2

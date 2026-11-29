@@ -1,0 +1,50 @@
+# Persistence Specification (Delta)
+
+## Purpose
+MODIFIED 增量契约：把保存改为事务化（评审一3），并明确图片写盘失败时的无悬空引用语义。
+
+## MODIFIED Requirements
+
+### Requirement: JSON file repository (T18)
+系统 SHALL 提供遵循 `CardRepository` 协议的 `JSONFileCardRepository`，将全部名片以 Codable JSON 持久化到本地文件，并在启动时加载；保存/删除后立即写回，保证杀进程重开后数据仍在。写盘 SHALL 具备事务语义：只有持久化成功后才提交内存状态，持久化失败时内存保持调用前状态并把错误原样上抛。
+
+#### Scenario: Save then relaunch
+- **WHEN** 保存名片后杀进程并重启
+- **THEN** 名片及其修正字段、标签、备注、图片文件名引用均保留
+
+#### Scenario: Persist failure keeps memory unchanged
+- **WHEN** 保存名片时写盘失败（磁盘错误、目录不可写等）
+- **THEN** 调用抛出错误，会话内不显示为已保存，内存中不出现该名片，重启后数据与调用前一致
+
+#### Scenario: Update failure keeps previous value
+- **WHEN** 修改已存在名片时写盘失败
+- **THEN** 内存中仍为修改前的旧值，错误上抛给调用方
+
+#### Scenario: Corrupt store recovers
+- **WHEN** 存储文件损坏或不可解码
+- **THEN** 回退为空库并保留错误信息，不崩溃
+
+### Requirement: Atomic persistence
+写入 SHALL 采用原子写（临时文件 + 替换），避免半写损坏。
+
+#### Scenario: Interrupted write
+- **WHEN** 写入过程中被中断
+- **THEN** 存储文件保持上次完整状态或完整新状态，不出现半写文件
+
+### Requirement: Card image persistence
+系统 SHALL 将扫描产生的原图与矫正图编码为 PNG 落盘，并回填名片图片文件名引用；详情页 SHALL 从磁盘加载并显示原图。图片写盘失败 SHALL NOT 让名片引用不存在的文件：失败时该引用置空，名片本身仍按事务语义保存。
+
+#### Scenario: Image survives relaunch
+- **WHEN** 保存含原图的名片后重启
+- **THEN** 原图文件仍存在且详情页可加载显示
+
+#### Scenario: Image write failure leaves no dangling reference
+- **WHEN** 原图或矫正图写盘失败但名片 JSON 写入成功
+- **THEN** 名片保存成功且对应图片文件名为 nil，重启后详情页不引用任何缺失文件
+
+### Requirement: Image lifecycle
+删除名片 SHALL 同步删除其引用的图片文件，避免孤儿文件。
+
+#### Scenario: Delete removes images
+- **WHEN** 删除一张含原图的名片
+- **THEN** 该名片引用的图片文件一并删除

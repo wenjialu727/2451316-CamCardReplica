@@ -76,4 +76,29 @@ final class VCardBuilderTests: XCTestCase {
             "EMAIL:second@example.com",
         ])
     }
+
+    func testSecondMobileAndOfficePhoneExported() {
+        let card = TestSupport.card(
+            mobile: "+86-138-0000-1111", mobile2: "+86-139-0000-2222",
+            phone: "021-5555-0000", phone2: "021-5555-0002"
+        )
+        let vcf = VCardBuilder.vCard(card)
+        let cellLines = vcf.components(separatedBy: "\r\n").filter { $0.hasPrefix("TEL;TYPE=CELL:") }
+        let workLines = vcf.components(separatedBy: "\r\n").filter { $0.hasPrefix("TEL;TYPE=WORK:") }
+        XCTAssertEqual(cellLines, [
+            "TEL;TYPE=CELL:+86-138-0000-1111",
+            "TEL;TYPE=CELL:+86-139-0000-2222",
+        ])
+        XCTAssertEqual(workLines, [
+            "TEL;TYPE=WORK:021-5555-0000",
+            "TEL;TYPE=WORK:021-5555-0002",
+        ])
+    }
+
+    func testOnlySecondSlotStillExported() {
+        let card = TestSupport.card(mobile: "", mobile2: "+86-139-0000-2222", phone: "", phone2: "021-5555-0002")
+        let vcf = VCardBuilder.vCard(card)
+        XCTAssertTrue(vcf.contains("TEL;TYPE=CELL:+86-139-0000-2222"))
+        XCTAssertTrue(vcf.contains("TEL;TYPE=WORK:021-5555-0002"))
+    }
 }

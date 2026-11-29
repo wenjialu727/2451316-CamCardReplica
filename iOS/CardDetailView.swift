@@ -139,7 +139,9 @@ struct CardDetailView: View {
             FieldRow(label: "职位", value: model.card.jobTitle, identifier: "detailJobTitle")
             FieldRow(label: "部门", value: model.card.department, identifier: "detailDepartment")
             FieldRow(label: "手机", value: model.card.mobile, identifier: "detailMobile", action: callAction(for: model.card.mobile))
+            FieldRow(label: "手机2", value: model.card.mobile2, identifier: "detailMobile2", action: callAction(for: model.card.mobile2))
             FieldRow(label: "电话", value: model.card.phone, identifier: "detailPhone", action: callAction(for: model.card.phone))
+            FieldRow(label: "电话2", value: model.card.phone2, identifier: "detailPhone2", action: callAction(for: model.card.phone2))
             FieldRow(label: "传真", value: model.card.fax, identifier: "detailFax", action: callAction(for: model.card.fax))
             FieldRow(label: "邮箱", value: model.card.email, identifier: "detailEmail", action: mailAction(for: model.card.email))
             FieldRow(label: "邮箱2", value: model.card.email2, identifier: "detailEmail2", action: mailAction(for: model.card.email2))
@@ -200,7 +202,9 @@ struct CardDetailView: View {
             }
             Section("联系方式") {
                 editField("手机", text: $model.draftMobile, identifier: "editMobile")
+                editField("手机2", text: $model.draftMobile2, identifier: "editMobile2")
                 editField("电话", text: $model.draftPhone, identifier: "editPhone")
+                editField("电话2", text: $model.draftPhone2, identifier: "editPhone2")
                 editField("传真", text: $model.draftFax, identifier: "editFax")
                 editField("邮箱", text: $model.draftEmail, identifier: "editEmail")
                 editField("邮箱2", text: $model.draftEmail2, identifier: "editEmail2")

@@ -49,15 +49,43 @@ final class BusinessCardTests: XCTestCase {
     func testSearchableFieldsCoverSearchContract() {
         let card = TestSupport.card(
             name: "王建国", company: "华诚科技", jobTitle: "技术总监", department: "研发中心",
-            mobile: "+86-138-0000-1234", phone: "021-5555-0000", fax: "021-5555-0001",
+            mobile: "+86-138-0000-1234", mobile2: "+86-139-0000-9999",
+            phone: "021-5555-0000", phone2: "021-5555-0002", fax: "021-5555-0001",
             email: "wang.jianguo@huacheng-tech.example.com",
             email2: "jianguo.wang@huacheng.example.com"
         )
         XCTAssertEqual(card.searchableFields, [
             "王建国", "华诚科技", "技术总监", "研发中心",
-            "+86-138-0000-1234", "021-5555-0000", "021-5555-0001",
+            "+86-138-0000-1234", "+86-139-0000-9999",
+            "021-5555-0000", "021-5555-0002", "021-5555-0001",
             "wang.jianguo@huacheng-tech.example.com", "jianguo.wang@huacheng.example.com"
         ])
+    }
+
+    func testSecondPhoneSlotsParticipateInEmptyCheck() {
+        var card = BusinessCard()
+        card.mobile2 = "+86-139-0000-2222"
+        XCTAssertFalse(card.isEmpty, "mobile2 alone is meaningful content")
+        card.mobile2 = ""
+        card.phone2 = "021-5555-0002"
+        XCTAssertFalse(card.isEmpty, "phone2 alone is meaningful content")
+    }
+
+    func testLegacyJSONWithoutSecondPhoneSlotsStillDecodes() throws {
+        let original = TestSupport.card(mobile: "+86-138-0000-1234")
+        let encoded = try JSONEncoder().encode(original)
+        var object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        object.removeValue(forKey: "mobile2")
+        object.removeValue(forKey: "phone2")
+        let legacyData = try JSONSerialization.data(withJSONObject: object)
+
+        let decoded = try JSONDecoder().decode(BusinessCard.self, from: legacyData)
+        XCTAssertEqual(decoded.mobile2, "")
+        XCTAssertEqual(decoded.phone2, "")
+        XCTAssertEqual(decoded.mobile, original.mobile)
+        XCTAssertEqual(decoded.id, original.id)
     }
 
     func testCodableRoundTripPreservesAllFields() throws {

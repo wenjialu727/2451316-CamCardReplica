@@ -32,6 +32,24 @@ struct CardHolderView: View {
                     }
                     .accessibilityIdentifier("scanEntry")
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    // Peer review A5: CamCard's "+" also offers manual entry.
+                    // Reuses the confirmation form in blank (no-image) mode.
+                    NavigationLink {
+                        ScanConfirmView(
+                            result: nil,
+                            extraction: FieldExtractionResult(
+                                fields: [],
+                                card: BusinessCard(),
+                                unmatchedLines: [],
+                                warnings: []
+                            )
+                        ) {}
+                    } label: {
+                        Label("手动输入", systemImage: "square.and.pencil")
+                    }
+                    .accessibilityIdentifier("manualEntry")
+                }
             }
             .onAppear {
                 Task { await model.loadCards() }
