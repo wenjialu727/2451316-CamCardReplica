@@ -1393,7 +1393,7 @@
       "department": "研发中心",
       "notes": ""
     },
-    "gt_notes": "透视畸变名片（斜拍模拟，检测 + 透视矫正用例）"
+    "gt_notes": "原图曾被误生成为对角镜像（transpose），已按水平镜像还原为正向名片后再刚性顺时针旋转 90° 重建（脚本 scripts/repair_c45_dataset_card.py，原图备份 docs/evidence/C45-original-transposed.png）；当前用于方向纠正 + 区域检测用例"
   },
   {
     "id": "C46",
