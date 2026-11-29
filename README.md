@@ -85,7 +85,7 @@ OpenSpec 固定为 1.13.2，与课程案例一致。
   - 作业2 修订（互评反馈，OpenSpec 变更 `revise-from-peer-review`）：相机权限用途声明、事务化保存与图片失败不悬空、识别管线异步可取消、自动四方向纠正、多手机号字段（mobile2/phone2）、公司优先分类修正、复核阈值 0.7→0.5、确认页「调整识别区域」、检测参数放宽与默认框 2% 内缩、名片夹手动新建入口。
   - CI：GitHub Actions 六阶段（swift build → swift test → 46 张数据集 Vision 实测 → xcodebuild → 模拟器 UI 测试 → UI 截图导出）全绿，末轮 run 42459168166（main d7b57e6，2026-11-08）。
 - 46 张实测双口径（评估器输出 evaluation-report.json 与 CI artifact vision-evaluation；GT 非空字段 291）：OCR 基线字段召回 88.32%（257/291）→ 提取后 89.69%（261/291），词典纠错命中 15 次，失败卡 41/46（含未检测或含未命中字段），平均行置信度 0.6375；矩形检测率 6/46=13.04%（C41–C46 置于背景全部检出，C45 透视畸变、C46 边缘遮挡，透视矫正路径 CI 可验证），Vision 维持终锁（OCR 主引擎、离线内置）。**以上为 2026-11-08 W6 口径；作业2 修订后的数字以 CI 最新 artifact（`vision-evaluation`）为准。**
-- 已知局限：C29 类 OCR 数字级概率错误（字段级 needsReview 复核兜底，不做算法级修复）；真机验证为空（相机/实拍检测链路未在物理 iPhone 执行）；黑盒基线为静态口径（课程材料 + App Store 页面，非 CamCard 8.65.0 真机实测）。
+- 已知局限：C29 类 OCR 数字级概率错误（字段级 needsReview 复核兜底，不做算法级修复）；真机验证为空（相机/实拍检测链路未在物理 iPhone 执行）；黑盒基线为静态口径（课程材料 + App Store 页面，非 CamCard 8.65.0 真机实测）；**合成数据集检测率不代表真实拍摄场景**——46 张中 40 张名片铺满画面、无独立边界可检，检测率仅反映 placed 子集（C41–C46），真实拍摄需真机验证。
 - 待办：OpenSpec 归档（四个历史变更 + `revise-from-peer-review`，实验室/CI）、OpenSpec CLI 严格校验（实验室/CI 补充）、真机相机拍摄与实拍照片检测链路。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 

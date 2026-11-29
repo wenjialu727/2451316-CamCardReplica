@@ -277,7 +277,10 @@ struct ScanConfirmView: View {
     private func rotateCorrected() async {
         guard let result else { return }
         let service = CardVisionService()
-        let rotated = service.rotate(result.corrected, quarterTurns: 1)
+        guard let rotated = try? service.rotate(result.corrected, quarterTurns: 1) else {
+            adjustErrorMessage = "旋转失败：无法生成旋转后的图片"
+            return
+        }
         guard let ocr = try? await service.recognizeTextAsync(in: rotated) else { return }
         let extraction = CardFieldExtractor().extract(from: ocr)
         self.result = CardScanPipelineResult(

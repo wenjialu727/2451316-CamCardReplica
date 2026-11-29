@@ -6,7 +6,8 @@ MODIFIED 增量契约：放宽检测阈值以提升 46 卡数据集的区域命�
 ## MODIFIED Requirements
 
 ### Requirement: Card region detection
-系统 SHALL 用 VNDetectRectanglesRequest 检测图像中的名片四边形区域，返回归一化角点（原点左下）。检测参数 SHALL 为 `minimumSize = 0.15`、`minimumAspectRatio = 0.3`、`maximumAspectRatio = 3.0`、`maximumObservations = 1`，使铺满画面与竖版名片不被尺寸/长宽比阈值拒绝。
+系统 SHALL 用 VNDetectRectanglesRequest 检测图像中的名片四边形区域，返回归一化角点（原点左下）。检测参数 SHALL 为 `minimumSize = 0.15`、`minimumAspectRatio = 0.3`、`maximumAspectRatio = 3.0`、`minimumConfidence = 0.8`、`maximumObservations = 1`，使铺满画面与竖版名片不被尺寸/长宽比阈值拒绝。
+系统 SHALL 仅接受「置信度 ≥ 0.8 且四边形归一化面积（shoelace/图像面积）≥ 0.2」的候选框；不满足时按未检出处理并回退整图 OCR，以免把局部文字块当作名片裁剪（回归：OCR 召回 88.32%→15.81%）。
 
 #### Scenario: Detect largest card
 - **WHEN** 图像中只有一张名片
@@ -19,6 +20,14 @@ MODIFIED 增量契约：放宽检测阈值以提升 46 卡数据集的区域命�
 #### Scenario: Portrait-oriented card
 - **WHEN** 名片在画面中为竖版（长宽比约 0.3–0.6）
 - **THEN** 检测返回该区域，不因长宽比下限被拒
+
+#### Scenario: Text block is not a card
+- **WHEN** Vision 给出的候选框面积不足图像 20%（如局部文字块）或置信度低于 0.8
+- **THEN** 该候选被拒绝，检测返回缺失，管线回退为整图 OCR
+
+#### Scenario: Low-confidence large quad is rejected
+- **WHEN** 候选框覆盖 ≥ 20% 面积但置信度为 0.79
+- **THEN** 仍按未检出处理
 
 ### Requirement: Detection miss does not block pipeline
 检测失败时 SHALL 保留原图继续 OCR，并在结果中标记未检出区域，供人工介入与误差分析（T06）。

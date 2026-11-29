@@ -20,6 +20,14 @@ ADDED 增量契约：在 OCR 之前自动判定名片方向，修复旋转 90° 
 - **WHEN** 管线对某张图采用了非 0° 方向
 - **THEN** 结果携带采用的方向，确认页显示「已自动旋转」标记
 
+#### Scenario: Orientation confidences are observable
+- **WHEN** 管线完成方向判定
+- **THEN** 结果携带四个方向实测的平均行置信度 `orientationConfidences`（快速路径只记录 0° 实测值），评估器逐卡写入报告，便于下一轮 CI 直接核对
+
+#### Scenario: Rotation failure is loud
+- **WHEN** 旋转某方向时无法生成位图（渲染失败）
+- **THEN** 该方向按「未测得」跳过，绝不以原图冒充旋转结果；四方向全部失败时采用 0° 且置信度证据可见
+
 #### Scenario: Deterministic output
 - **WHEN** 同一张图像多次走方向投票
 - **THEN** 采用方向一致；平均置信度相近时按 0→90→180→270 的固定顺序取先者，不依赖随机性

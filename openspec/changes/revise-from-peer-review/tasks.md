@@ -37,6 +37,12 @@
 - [x] 6.4 已知局限集中记录：C29 类数字级 OCR 概率错误、真机验证为空、黑盒基线为静态口径
 - [x] 6.5 勾选本 tasks.md 已完成项，spec deltas 与实现对齐
 
+## Batch 7: CI regression fixes (run 46253143533)
+- [x] 7.1 `detectCardRect` 加 `minimumConfidence = 0.8`，并抽 `DetectedQuadAcceptance`（置信度 + shoelace 归一化面积 ≥ 0.2）纯函数，不通过返回 nil 走整图回退；补 11 个单测
+- [x] 7.2 `rotate()` 改为 CoreGraphics 物理重绘并 `throw rotationFailed`，移除 `createCGImage ?? cgImage` 静默兜底
+- [x] 7.3 `CardScanPipelineResult` 增 `orientationConfidences`，评估器逐卡输出四方向实测置信度
+- [x] 7.4 README 已知局限补「合成集检测率不代表真实拍摄场景」
+
 ## Verification Gates（CI / 实验室回填，本机不勾选）
 - [x] `python scripts/verify_project.py` 每批改动后本机通过（静态校验，本机可执行）
 - [ ] `swift build` / `swift test` 全绿（GitHub Actions）

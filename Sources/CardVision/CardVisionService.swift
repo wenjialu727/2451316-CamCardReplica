@@ -9,7 +9,6 @@ import CoreGraphics
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import Foundation
-import ImageIO
 import Vision
 
 /// Normalized card quadrilateral (0...1, origin bottom-left, matching Vision's
@@ -79,6 +78,7 @@ public struct CardVisionService: Sendable {
         case imageDecodingFailed
         case noCardRegionFound
         case textRecognitionFailed
+        case rotationFailed
     }
 
     public init() {}
@@ -95,10 +95,25 @@ public struct CardVisionService: Sendable {
         request.minimumAspectRatio = 0.3   // vertical cards ~0.61, horizontal ~1.64
         request.maximumAspectRatio = 3.0
         request.minimumSize = 0.15
+        request.minimumConfidence = 0.8    // reject low-confidence text-block hypotheses
         request.maximumObservations = 1    // deterministic: keep the largest region
         let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
         try handler.perform([request])
-        return request.results?.first
+        guard let observation = request.results?.first else { return nil }
+        let corners = [
+            observation.topLeft, observation.topRight,
+            observation.bottomRight, observation.bottomLeft,
+        ]
+        // The loosened bounds also admit local text blocks; only a confident,
+        // large quad is treated as the card. Otherwise report a miss so the
+        // caller falls back to whole-image OCR (recall regression 88%→16%).
+        guard DetectedQuadAcceptance.accepts(
+            corners: corners,
+            confidence: Double(observation.confidence)
+        ) else {
+            return nil
+        }
+        return observation
     }
 
     // MARK: - Feature 3: perspective correction
@@ -136,20 +151,50 @@ public struct CardVisionService: Sendable {
         return outCG
     }
 
-    /// Rotate the image by whole quarter turns (clockwise), used for manual
-    /// orientation correction on real-device photos (Feature 3).
-    public func rotate(_ cgImage: CGImage, quarterTurns: Int) -> CGImage {
-        let ci = CIImage(cgImage: cgImage)
-        let orientation: CGImagePropertyOrientation
-        switch ((quarterTurns % 4) + 4) % 4 {
-        case 1: orientation = .right
-        case 2: orientation = .down
-        case 3: orientation = .left
-        default: orientation = .up
+    /// Rotate the image by whole quarter turns (clockwise), physically redrawing
+    /// pixels with CoreGraphics.
+    ///
+    /// `CIImage.oriented(_:)` rendered through a hardware `CIContext` returned
+    /// nil on CI VMs and silently fell back to the upright image, making all
+    /// four orientation candidates identical (C45 evidence). This path must not
+    /// degrade silently: it throws when a bitmap context cannot be created.
+    public func rotate(_ cgImage: CGImage, quarterTurns: Int) throws -> CGImage {
+        let turns = ((quarterTurns % 4) + 4) % 4
+        guard turns != 0 else { return cgImage }
+
+        let width = cgImage.width
+        let height = cgImage.height
+        let swapsAxes = turns % 2 == 1
+        let outputWidth = swapsAxes ? height : width
+        let outputHeight = swapsAxes ? width : height
+
+        guard let colorSpace = cgImage.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(
+                  data: nil,
+                  width: outputWidth,
+                  height: outputHeight,
+                  bitsPerComponent: 8,
+                  bytesPerRow: 0,
+                  space: colorSpace,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) else {
+            throw ServiceError.rotationFailed
         }
-        let oriented = ci.oriented(orientation)
-        let context = CIContext(options: [.useSoftwareRenderer: false])
-        return context.createCGImage(oriented, from: oriented.extent) ?? cgImage
+        context.interpolationQuality = .high
+        switch turns {
+        case 1: // 90° clockwise: original top edge becomes the right edge
+            context.translateBy(x: 0, y: CGFloat(outputHeight))
+            context.rotate(by: -.pi / 2)
+        case 2:
+            context.translateBy(x: CGFloat(outputWidth), y: CGFloat(outputHeight))
+            context.rotate(by: .pi)
+        default: // 270° clockwise: original top edge becomes the left edge
+            context.translateBy(x: CGFloat(outputWidth), y: 0)
+            context.rotate(by: .pi / 2)
+        }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        guard let rotated = context.makeImage() else { throw ServiceError.rotationFailed }
+        return rotated
     }
 
     // MARK: - Feature 3/4: automatic orientation (peer review R03)
@@ -159,19 +204,24 @@ public struct CardVisionService: Sendable {
     /// Fast path: when 0° reaches the threshold (or yields nothing) it is adopted
     /// without further OCR passes. Otherwise 90°/180°/270° are measured and the
     /// decision is delegated to `OrientationVoting` (deterministic ties).
+    /// - Returns: chosen image/OCR, applied quarter turns, and the measured
+    ///   per-direction average confidences (0°,90°,180°,270°; fast path records
+    ///   only the 0° measurement).
     public func recognizeBestOrientation(
         in cgImage: CGImage,
         fastPathThreshold: Double = OrientationVoting.fastPathThreshold
-    ) throws -> (image: CGImage, ocr: OcrResult, quarterTurns: Int) {
+    ) throws -> (image: CGImage, ocr: OcrResult, quarterTurns: Int, confidences: [Double]) {
         let base = try recognizeText(in: cgImage)
         if base.averageConfidence >= fastPathThreshold || base.isEmpty {
-            return (cgImage, base, 0)
+            return (cgImage, base, 0, [base.averageConfidence])
         }
 
         var images: [CGImage] = [cgImage, cgImage, cgImage, cgImage]
         var results: [OcrResult?] = [base, nil, nil, nil]
         for turns in 1...3 {
-            let rotated = rotate(cgImage, quarterTurns: turns)
+            // A rotation failure must not be masked as "same image"; skip the
+            // direction and let the vote decide on the measured ones.
+            guard let rotated = try? rotate(cgImage, quarterTurns: turns) else { continue }
             images[turns] = rotated
             results[turns] = try? recognizeText(in: rotated)
         }
@@ -181,9 +231,9 @@ public struct CardVisionService: Sendable {
             fastPathThreshold: fastPathThreshold
         )
         guard let chosenOCR = results[chosen] else {
-            return (cgImage, base, 0)
+            return (cgImage, base, 0, confidences)
         }
-        return (images[chosen], chosenOCR, chosen)
+        return (images[chosen], chosenOCR, chosen, confidences)
     }
 
     // MARK: - Async entry points (peer review R02)
@@ -212,7 +262,8 @@ public struct CardVisionService: Sendable {
                 corrected: oriented.image,
                 ocr: oriented.ocr,
                 cardRect: quad,
-                appliedQuarterTurns: oriented.quarterTurns
+                appliedQuarterTurns: oriented.quarterTurns,
+                orientationConfidences: oriented.confidences
             )
         }.value
     }
@@ -277,7 +328,8 @@ public struct CardVisionService: Sendable {
             corrected: oriented.image,
             ocr: oriented.ocr,
             cardRect: quad,
-            appliedQuarterTurns: oriented.quarterTurns
+            appliedQuarterTurns: oriented.quarterTurns,
+            orientationConfidences: oriented.confidences
         )
     }
 }
@@ -292,18 +344,24 @@ public struct CardScanPipelineResult: @unchecked Sendable {
     public let cardRect: NormalizedQuad?
     /// Quarter turns chosen by the automatic orientation vote (0 = upright).
     public let appliedQuarterTurns: Int
+    /// Measured per-direction average confidences (0°,90°,180°,270°). The fast
+    /// path records only the 0° measurement; this is diagnostic evidence for
+    /// the evaluator (C45 investigation).
+    public let orientationConfidences: [Double]
 
     public init(
         original: CGImage,
         corrected: CGImage,
         ocr: OcrResult,
         cardRect: NormalizedQuad?,
-        appliedQuarterTurns: Int = 0
+        appliedQuarterTurns: Int = 0,
+        orientationConfidences: [Double] = []
     ) {
         self.original = original
         self.corrected = corrected
         self.ocr = ocr
         self.cardRect = cardRect
         self.appliedQuarterTurns = appliedQuarterTurns
+        self.orientationConfidences = orientationConfidences
     }
 }
