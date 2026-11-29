@@ -39,6 +39,8 @@ private struct CardEvaluation: Codable {
     /// Measured per-direction average confidences (0°,90°,180°,270°); the fast
     /// path records only the 0° value.
     let orientationConfidences: [Double]
+    /// Measured per-direction horizontal-line ratios (same ordering rules).
+    let orientationHorizontalRatios: [Double]
 }
 
 private struct FieldMatch: Codable {
@@ -135,7 +137,7 @@ private func main() throws {
                 id: card.id, detected: false, lineCount: 0, averageConfidence: 0,
                 recognizedText: "<image load failed>", fields: [], extractionFields: [],
                 extractionCard: [:], needsReviewCount: 0, appliedQuarterTurns: 0,
-                orientationConfidences: []
+                orientationConfidences: [], orientationHorizontalRatios: []
             ))
             continue
         }
@@ -189,7 +191,8 @@ private func main() throws {
             extractionCard: extractionCard,
             needsReviewCount: extraction.needsReview.count,
             appliedQuarterTurns: result.appliedQuarterTurns,
-            orientationConfidences: result.orientationConfidences
+            orientationConfidences: result.orientationConfidences,
+            orientationHorizontalRatios: result.orientationHorizontalRatios
         ))
     }
 

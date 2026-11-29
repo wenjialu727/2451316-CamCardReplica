@@ -205,35 +205,46 @@ public struct CardVisionService: Sendable {
     /// without further OCR passes. Otherwise 90°/180°/270° are measured and the
     /// decision is delegated to `OrientationVoting` (deterministic ties).
     /// - Returns: chosen image/OCR, applied quarter turns, and the measured
-    ///   per-direction average confidences (0°,90°,180°,270°; fast path records
-    ///   only the 0° measurement).
+    ///   per-direction average confidences and horizontal-line ratios
+    ///   (0°,90°,180°,270°; fast path records only the 0° measurement).
     public func recognizeBestOrientation(
         in cgImage: CGImage,
         fastPathThreshold: Double = OrientationVoting.fastPathThreshold
-    ) throws -> (image: CGImage, ocr: OcrResult, quarterTurns: Int, confidences: [Double]) {
+    ) throws -> (
+        image: CGImage,
+        ocr: OcrResult,
+        quarterTurns: Int,
+        confidences: [Double],
+        horizontalRatios: [Double]
+    ) {
         let base = try recognizeText(in: cgImage)
+        let baseRatio = OrientationVoting.horizontalRatio(lines: base.lines)
         if base.averageConfidence >= fastPathThreshold || base.isEmpty {
-            return (cgImage, base, 0, [base.averageConfidence])
+            return (cgImage, base, 0, [base.averageConfidence], [baseRatio])
         }
 
         var images: [CGImage] = [cgImage, cgImage, cgImage, cgImage]
         var results: [OcrResult?] = [base, nil, nil, nil]
+        var ratios: [Double] = [baseRatio, 0, 0, 0]
         for turns in 1...3 {
             // A rotation failure must not be masked as "same image"; skip the
             // direction and let the vote decide on the measured ones.
             guard let rotated = try? rotate(cgImage, quarterTurns: turns) else { continue }
             images[turns] = rotated
-            results[turns] = try? recognizeText(in: rotated)
+            guard let ocr = try? recognizeText(in: rotated) else { continue }
+            results[turns] = ocr
+            ratios[turns] = OrientationVoting.horizontalRatio(lines: ocr.lines)
         }
         let confidences = results.map { $0?.averageConfidence ?? 0 }
         let chosen = OrientationVoting.bestQuarterTurns(
             confidences: confidences,
+            horizontalRatios: ratios,
             fastPathThreshold: fastPathThreshold
         )
         guard let chosenOCR = results[chosen] else {
-            return (cgImage, base, 0, confidences)
+            return (cgImage, base, 0, confidences, ratios)
         }
-        return (images[chosen], chosenOCR, chosen, confidences)
+        return (images[chosen], chosenOCR, chosen, confidences, ratios)
     }
 
     // MARK: - Async entry points (peer review R02)
@@ -263,7 +274,8 @@ public struct CardVisionService: Sendable {
                 ocr: oriented.ocr,
                 cardRect: quad,
                 appliedQuarterTurns: oriented.quarterTurns,
-                orientationConfidences: oriented.confidences
+                orientationConfidences: oriented.confidences,
+                orientationHorizontalRatios: oriented.horizontalRatios
             )
         }.value
     }
@@ -329,7 +341,8 @@ public struct CardVisionService: Sendable {
             ocr: oriented.ocr,
             cardRect: quad,
             appliedQuarterTurns: oriented.quarterTurns,
-            orientationConfidences: oriented.confidences
+            orientationConfidences: oriented.confidences,
+            orientationHorizontalRatios: oriented.horizontalRatios
         )
     }
 }
@@ -348,6 +361,9 @@ public struct CardScanPipelineResult: @unchecked Sendable {
     /// path records only the 0° measurement; this is diagnostic evidence for
     /// the evaluator (C45 investigation).
     public let orientationConfidences: [Double]
+    /// Measured per-direction horizontal-line ratios (same ordering/shortening
+    /// rules as `orientationConfidences`); used to break confidence near-ties.
+    public let orientationHorizontalRatios: [Double]
 
     public init(
         original: CGImage,
@@ -355,7 +371,8 @@ public struct CardScanPipelineResult: @unchecked Sendable {
         ocr: OcrResult,
         cardRect: NormalizedQuad?,
         appliedQuarterTurns: Int = 0,
-        orientationConfidences: [Double] = []
+        orientationConfidences: [Double] = [],
+        orientationHorizontalRatios: [Double] = []
     ) {
         self.original = original
         self.corrected = corrected
@@ -363,5 +380,6 @@ public struct CardScanPipelineResult: @unchecked Sendable {
         self.cardRect = cardRect
         self.appliedQuarterTurns = appliedQuarterTurns
         self.orientationConfidences = orientationConfidences
+        self.orientationHorizontalRatios = orientationHorizontalRatios
     }
 }
