@@ -204,9 +204,10 @@ public struct CardVisionService: Sendable {
     /// Fast path: when 0° reaches the threshold (or yields nothing) it is adopted
     /// without further OCR passes. Otherwise 90°/180°/270° are measured and the
     /// decision is delegated to `OrientationVoting` (deterministic ties).
-    /// - Returns: chosen image/OCR, applied quarter turns, and the measured
-    ///   per-direction average confidences and horizontal-line ratios
-    ///   (0°,90°,180°,270°; fast path records only the 0° measurement).
+    /// - Returns: chosen image/OCR, applied quarter turns, per-direction average
+    ///   confidences (the only voting input) and per-direction diagnostic
+    ///   evidence (characters, structural field hits, text preview). The fast
+    ///   path records only the 0° measurement, like `orientationConfidences`.
     public func recognizeBestOrientation(
         in cgImage: CGImage,
         fastPathThreshold: Double = OrientationVoting.fastPathThreshold
@@ -215,17 +216,30 @@ public struct CardVisionService: Sendable {
         ocr: OcrResult,
         quarterTurns: Int,
         confidences: [Double],
-        horizontalRatios: [Double]
+        ratios: [Double],
+        characterCounts: [Int],
+        fieldMatchCounts: [Int],
+        previews: [String]
     ) {
         let base = try recognizeText(in: cgImage)
-        let baseRatio = OrientationVoting.horizontalRatio(lines: base.lines)
+        let baseEvidence = Self.evidence(for: base)
         if base.averageConfidence >= fastPathThreshold || base.isEmpty {
-            return (cgImage, base, 0, [base.averageConfidence], [baseRatio])
+            return (
+                cgImage, base, 0,
+                [base.averageConfidence],
+                [OrientationVoting.horizontalRatio(lines: base.lines)],
+                [baseEvidence.characters],
+                [baseEvidence.fieldHits],
+                [baseEvidence.preview]
+            )
         }
 
         var images: [CGImage] = [cgImage, cgImage, cgImage, cgImage]
         var results: [OcrResult?] = [base, nil, nil, nil]
-        var ratios: [Double] = [baseRatio, 0, 0, 0]
+        var ratios = [OrientationVoting.horizontalRatio(lines: base.lines), 0, 0, 0]
+        var characters = [baseEvidence.characters, 0, 0, 0]
+        var fieldHits = [baseEvidence.fieldHits, 0, 0, 0]
+        var previews = [baseEvidence.preview, "", "", ""]
         for turns in 1...3 {
             // A rotation failure must not be masked as "same image"; skip the
             // direction and let the vote decide on the measured ones.
@@ -233,18 +247,38 @@ public struct CardVisionService: Sendable {
             images[turns] = rotated
             guard let ocr = try? recognizeText(in: rotated) else { continue }
             results[turns] = ocr
+            let evidence = Self.evidence(for: ocr)
             ratios[turns] = OrientationVoting.horizontalRatio(lines: ocr.lines)
+            characters[turns] = evidence.characters
+            fieldHits[turns] = evidence.fieldHits
+            previews[turns] = evidence.preview
         }
         let confidences = results.map { $0?.averageConfidence ?? 0 }
         let chosen = OrientationVoting.bestQuarterTurns(
             confidences: confidences,
-            horizontalRatios: ratios,
             fastPathThreshold: fastPathThreshold
         )
         guard let chosenOCR = results[chosen] else {
-            return (cgImage, base, 0, confidences, ratios)
+            return (cgImage, base, 0, confidences, ratios, characters, fieldHits, previews)
         }
-        return (images[chosen], chosenOCR, chosen, confidences, ratios)
+        return (images[chosen], chosenOCR, chosen, confidences, ratios, characters, fieldHits, previews)
+    }
+
+    /// Diagnostic evidence for one direction: how many non-whitespace characters
+    /// came out, how many structural field types the extractor matched, and a
+    /// short text preview.
+    private static func evidence(for ocr: OcrResult) -> (characters: Int, fieldHits: Int, preview: String) {
+        let extraction = CardFieldExtractor().extract(from: ocr)
+        let structural: Set<FieldKey> = [.email, .mobile, .phone, .website, .address]
+        let hits = structural.reduce(0) { count, key in
+            let matched = extraction.fields.contains { $0.key == key && !$0.value.isEmpty }
+            return matched ? count + 1 : count
+        }
+        return (
+            OrientationVoting.recognizeableCharacterCount(lines: ocr.lines),
+            hits,
+            OrientationVoting.linePreview(lines: ocr.lines)
+        )
     }
 
     // MARK: - Async entry points (peer review R02)
@@ -275,7 +309,10 @@ public struct CardVisionService: Sendable {
                 cardRect: quad,
                 appliedQuarterTurns: oriented.quarterTurns,
                 orientationConfidences: oriented.confidences,
-                orientationHorizontalRatios: oriented.horizontalRatios
+                orientationHorizontalRatios: oriented.ratios,
+                orientationCharacterCounts: oriented.characterCounts,
+                orientationFieldMatchCounts: oriented.fieldMatchCounts,
+                orientationTextPreviews: oriented.previews
             )
         }.value
     }
@@ -342,7 +379,10 @@ public struct CardVisionService: Sendable {
             cardRect: quad,
             appliedQuarterTurns: oriented.quarterTurns,
             orientationConfidences: oriented.confidences,
-            orientationHorizontalRatios: oriented.horizontalRatios
+            orientationHorizontalRatios: oriented.ratios,
+            orientationCharacterCounts: oriented.characterCounts,
+            orientationFieldMatchCounts: oriented.fieldMatchCounts,
+            orientationTextPreviews: oriented.previews
         )
     }
 }
@@ -362,8 +402,16 @@ public struct CardScanPipelineResult: @unchecked Sendable {
     /// the evaluator (C45 investigation).
     public let orientationConfidences: [Double]
     /// Measured per-direction horizontal-line ratios (same ordering/shortening
-    /// rules as `orientationConfidences`); used to break confidence near-ties.
+    /// rules as `orientationConfidences`). Diagnostic only: batch 9 showed this
+    /// signal is inverted for C45, so it must not drive the vote.
     public let orientationHorizontalRatios: [Double]
+    /// Per-direction non-whitespace character counts (diagnostic).
+    public let orientationCharacterCounts: [Int]
+    /// Per-direction count of structural field types the extractor matched
+    /// (email/mobile/phone/website/address), 0...5 (diagnostic).
+    public let orientationFieldMatchCounts: [Int]
+    /// Per-direction short text preview (diagnostic).
+    public let orientationTextPreviews: [String]
 
     public init(
         original: CGImage,
@@ -372,7 +420,10 @@ public struct CardScanPipelineResult: @unchecked Sendable {
         cardRect: NormalizedQuad?,
         appliedQuarterTurns: Int = 0,
         orientationConfidences: [Double] = [],
-        orientationHorizontalRatios: [Double] = []
+        orientationHorizontalRatios: [Double] = [],
+        orientationCharacterCounts: [Int] = [],
+        orientationFieldMatchCounts: [Int] = [],
+        orientationTextPreviews: [String] = []
     ) {
         self.original = original
         self.corrected = corrected
@@ -381,5 +432,8 @@ public struct CardScanPipelineResult: @unchecked Sendable {
         self.appliedQuarterTurns = appliedQuarterTurns
         self.orientationConfidences = orientationConfidences
         self.orientationHorizontalRatios = orientationHorizontalRatios
+        self.orientationCharacterCounts = orientationCharacterCounts
+        self.orientationFieldMatchCounts = orientationFieldMatchCounts
+        self.orientationTextPreviews = orientationTextPreviews
     }
 }

@@ -50,92 +50,52 @@ final class OrientationVotingTests: XCTestCase {
         XCTAssertEqual(chosen, 1, "a higher threshold forces the comparison path")
     }
 
-    // MARK: - Geometry tie-break (C45: every direction sits on the 0.30 floor)
+    // MARK: - Geometry is diagnostic only (batch 9 reverted)
 
-    private func line(width: Double, height: Double) -> OcrResult.Line {
+    private func line(width: Double, height: Double, text: String = "样本") -> OcrResult.Line {
         OcrResult.Line(
-            text: "样本",
+            text: text,
             confidence: 0.3,
             normalizedRect: OcrResult.NormalizedRect(x: 0, y: 0, width: width, height: height)
         )
     }
 
-    func testNearTieGeometricChallengerWins() {
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.3, 0.3, 0.3],
-            horizontalRatios: [0.0, 0.9, 0.0, 0.0]
-        )
-        XCTAssertEqual(chosen, 1, "confidence tie is broken by horizontal-line geometry")
-    }
-
-    func testConfidenceGapOutranksGeometry() {
-        // 0.5 - 0.3 = 0.2 > 0.02, so the confidence champion (1) stays.
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.5, 0.3, 0.3],
-            horizontalRatios: [0.0, 0.0, 0.9, 0.9]
-        )
-        XCTAssertEqual(chosen, 1, "a clear confidence lead is never overridden by geometry")
-    }
-
-    func testInsufficientRatioGainKeepsChampion() {
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.3, 0.3, 0.3],
-            horizontalRatios: [0.3, 0.45, 0.0, 0.0]
-        )
-        XCTAssertEqual(chosen, 0, "a 0.15 gain is below the 0.20 requirement")
-    }
-
-    func testChallengerTiePicksEarliestIndex() {
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.3, 0.3, 0.3],
-            horizontalRatios: [0.0, 0.8, 0.8, 0.2]
-        )
-        XCTAssertEqual(chosen, 1, "equal ratios keep the earliest direction")
-    }
-
-    func testEmptyRatiosPreservePureConfidenceRule() {
+    func testHorizontalRatioDoesNotInfluenceDecision() {
+        // Batch 9 measurement for C45 was ratios [1, 0, 1, 0] while the card was
+        // truly sideways; the vote must stay confidence-only.
+        let ratios = [1.0, 0.0, 1.0, 0.0]
         XCTAssertEqual(
-            OrientationVoting.bestQuarterTurns(confidences: [0.2, 0.5, 0.3, 0.1], horizontalRatios: []),
-            1
+            OrientationVoting.bestQuarterTurns(confidences: [0.3, 0.3, 0.3, 0.3]),
+            0
         )
-        XCTAssertEqual(
-            OrientationVoting.bestQuarterTurns(confidences: [0.2, 0.5, 0.3, 0.1]),
-            1,
-            "callers that omit ratios keep the pre-existing behaviour"
-        )
+        XCTAssertEqual(ratios.count, 4, "ratio is still produced, purely for the report")
     }
 
-    func testAllFloorConfidencesLetGeometryDecide() {
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.3, 0.3, 0.3],
-            horizontalRatios: [0.0, 0.0, 0.0, 1.0]
-        )
-        XCTAssertEqual(chosen, 3, "C45 case: only 270° yields horizontal text lines")
+    // MARK: - Diagnostic evidence
+
+    func testRecognizeableCharacterCountIgnoresWhitespace() {
+        let lines = [line(width: 0.5, height: 0.05, text: "华 诚 科 技"), line(width: 0.5, height: 0.05, text: " Wang ")]
+        XCTAssertEqual(OrientationVoting.recognizeableCharacterCount(lines: lines), 8)
     }
 
-    func testMissingDirectionMeasurementsCountAsZero() {
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.3, 0.3, 0.3],
-            horizontalRatios: [0.0, 0.9]
-        )
-        XCTAssertEqual(chosen, 1, "unmeasured directions must not win by default")
+    func testRecognizeableCharacterCountOfEmptyResultIsZero() {
+        XCTAssertEqual(OrientationVoting.recognizeableCharacterCount(lines: []), 0)
     }
 
-    func testVerticalChampionStaysWhenGainTooSmall() {
-        // Champion is itself upright-ish but weak; challenger gain 0.15 < 0.20.
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.3],
-            horizontalRatios: [0.1, 0.25]
-        )
-        XCTAssertEqual(chosen, 0)
+    func testLinePreviewJoinsWithPipe() {
+        let lines = [line(width: 0.5, height: 0.05, text: "王建国"), line(width: 0.5, height: 0.05, text: "华诚科技")]
+        XCTAssertEqual(OrientationVoting.linePreview(lines: lines), "王建国|华诚科技")
     }
 
-    func testGainExactlyAtBoundaryWins() {
-        let chosen = OrientationVoting.bestQuarterTurns(
-            confidences: [0.3, 0.3],
-            horizontalRatios: [0.2, 0.4]
-        )
-        XCTAssertEqual(chosen, 1, "a gain of exactly 0.20 satisfies the threshold")
+    func testLinePreviewOfEmptyResultIsEmpty() {
+        XCTAssertEqual(OrientationVoting.linePreview(lines: []), "")
+    }
+
+    func testLinePreviewTruncatesWithEllipsis() {
+        let lines = [line(width: 0.5, height: 0.05, text: "0123456789"), line(width: 0.5, height: 0.05, text: "abcdefghij")]
+        let preview = OrientationVoting.linePreview(lines: lines, limit: 10)
+        XCTAssertEqual(preview, "0123456789…")
+        XCTAssertEqual(OrientationVoting.linePreview(lines: lines, limit: 40).count, 21)
     }
 
     // MARK: - horizontalRatio

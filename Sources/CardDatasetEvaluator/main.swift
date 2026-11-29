@@ -41,6 +41,12 @@ private struct CardEvaluation: Codable {
     let orientationConfidences: [Double]
     /// Measured per-direction horizontal-line ratios (same ordering rules).
     let orientationHorizontalRatios: [Double]
+    /// Per-direction non-whitespace character counts (diagnostic evidence).
+    let orientationCharacterCounts: [Int]
+    /// Per-direction structural field-type hits 0...5 (diagnostic evidence).
+    let orientationFieldMatchCounts: [Int]
+    /// Per-direction short text preview (diagnostic evidence).
+    let orientationTextPreviews: [String]
 }
 
 private struct FieldMatch: Codable {
@@ -137,7 +143,9 @@ private func main() throws {
                 id: card.id, detected: false, lineCount: 0, averageConfidence: 0,
                 recognizedText: "<image load failed>", fields: [], extractionFields: [],
                 extractionCard: [:], needsReviewCount: 0, appliedQuarterTurns: 0,
-                orientationConfidences: [], orientationHorizontalRatios: []
+                orientationConfidences: [], orientationHorizontalRatios: [],
+                orientationCharacterCounts: [], orientationFieldMatchCounts: [],
+                orientationTextPreviews: []
             ))
             continue
         }
@@ -192,7 +200,10 @@ private func main() throws {
             needsReviewCount: extraction.needsReview.count,
             appliedQuarterTurns: result.appliedQuarterTurns,
             orientationConfidences: result.orientationConfidences,
-            orientationHorizontalRatios: result.orientationHorizontalRatios
+            orientationHorizontalRatios: result.orientationHorizontalRatios,
+            orientationCharacterCounts: result.orientationCharacterCounts,
+            orientationFieldMatchCounts: result.orientationFieldMatchCounts,
+            orientationTextPreviews: result.orientationTextPreviews
         ))
     }
 
