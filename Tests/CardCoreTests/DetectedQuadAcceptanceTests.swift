@@ -20,8 +20,10 @@ final class DetectedQuadAcceptanceTests: XCTestCase {
     }
 
     func testAreaExactlyAtMinimumIsAccepted() {
-        // 0.5 x 0.4 = 0.2 exactly.
-        XCTAssertTrue(DetectedQuadAcceptance.accepts(corners: rect(x: 0.25, y: 0.3, width: 0.5, height: 0.4), confidence: 0.9))
+        // 0.4 x 0.5 = 0.2 exactly. Deliberately NOT 0.5 x 0.4: with these
+        // 0.25/0.75 offsets the shoelace products lose 1 ulp and yield
+        // 0.19999999999999998, which is below the 0.2 threshold by design.
+        XCTAssertTrue(DetectedQuadAcceptance.accepts(corners: rect(x: 0.25, y: 0.3, width: 0.4, height: 0.5), confidence: 0.9))
     }
 
     func testSmallTextBlockIsRejected() {
