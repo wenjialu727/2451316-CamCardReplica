@@ -1,12 +1,13 @@
 import json, os, subprocess
+from pathlib import Path
 
-ROOT = r"C:\Users\wenji\Desktop\移动端应用开发\Homework1\2451316-CamCardReplica"
+ROOT = Path(__file__).resolve().parents[1]
 
 with open(os.path.join(os.environ["TEMP"], "remote_tree.json"), "r", encoding="utf-8") as f:
     remote = {k: v for k, v in json.load(f).items()}
 
 out = subprocess.run(
-    ["C:\\Program Files\\Git\\bin\\git.exe", "-C", ROOT, "ls-tree", "-r", "ed55ccb"],
+    ["C:\\Program Files\\Git\\bin\\git.exe", "-C", str(ROOT), "ls-tree", "-r", "ed55ccb"],
     capture_output=True, text=True, encoding="utf-8",
 ).stdout
 

@@ -4,8 +4,10 @@
 import io
 import sys
 import re
+from pathlib import Path
 
-PBX = r"C:\Users\wenji\Desktop\移动端应用开发\Homework1\2451316-CamCardReplica\CardReplica.xcodeproj\project.pbxproj"
+ROOT = Path(__file__).resolve().parents[1]
+PBX = str(ROOT / "CardReplica.xcodeproj" / "project.pbxproj")
 
 with io.open(PBX, "r", encoding="utf-8") as f:
     text = f.read()

@@ -1,6 +1,7 @@
 import json, re, os, sys
+from pathlib import Path
 
-root = r"C:\Users\wenji\Desktop\移动端应用开发\Homework1\2451316-CamCardReplica"
+root = Path(__file__).resolve().parents[1]
 
 # 1) JSON validity
 for rel in ["package.json", r"dataset\cards_spec.json", r"dataset\ground_truth.json"]:

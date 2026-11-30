@@ -1,7 +1,8 @@
 import base64, json, os, subprocess, sys, time, urllib.request, urllib.error
+from pathlib import Path
 
 REPO = "wenjialu727/2451316-CamCardReplica"
-ROOT = r"C:\Users\wenji\Desktop\移动端应用开发\Homework1\2451316-CamCardReplica"
+ROOT = Path(__file__).resolve().parents[1]
 TOKEN = os.environ["GH_TOKEN"]
 API = "https://api.github.com/repos/" + REPO
 
@@ -31,7 +32,7 @@ def req(method, url, body=None, tries=3):
 GIT = r"C:\Program Files\Git\bin\git.exe"
 
 def git(args):
-    return subprocess.run([GIT, "-C", ROOT] + args, capture_output=True, check=True)
+    return subprocess.run([GIT, "-C", str(ROOT)] + args, capture_output=True, check=True)
 
 def has_commits():
     st, _ = req("GET", API + "/commits?per_page=1")

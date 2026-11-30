@@ -8,6 +8,7 @@ Usage:
   python scripts/ci.py status
   python scripts/ci.py fetch [run_id]
   python scripts/ci.py metrics <report.json> [--baseline <report.json>] [--check]
+  python scripts/ci.py metrics <report.json> --baseline <report.json> --check [--fail-on-c45]
 """
 
 import json
@@ -22,11 +23,9 @@ API = "https://api.github.com/repos/" + REPO
 TOKEN = os.environ.get("GH_TOKEN", "")
 
 # Acceptance gate for the peer-review revision (see TRAE续跑说明.md).
-MIN_OVERALL_FIELD_RECALL = 0.886            # absolute floor (peer-review target 88%)
-C45_ALLOWED_TURNS = {1, 3}
-# Batch 9.1 only restores the confidence-only vote and adds evidence fields; C45
-# itself is the next batch's target, so its turns/failure stay informational.
-C45_IS_NEXT_BATCH_TARGET = True
+# Recall is only judged against the baseline report; there is no self-invented
+# absolute floor (the old 0.886 was the real 0.8866 truncated into a threshold).
+EXPECTED_C45_TURNS = 3
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -102,7 +101,7 @@ def fetch(run_id=None):
             print(os.path.join(dest, name))
 
 
-def metrics(path, baseline=None, check=False):
+def metrics(path, baseline=None, check=False, fail_on_c45=False):
     with open(path, encoding="utf-8") as f:
         rep = json.load(f)
     s = rep["summary"]
@@ -162,17 +161,12 @@ def metrics(path, baseline=None, check=False):
         problems = []
         if c45 is not None:
             turns = c45["appliedQuarterTurns"]
-            if turns not in C45_ALLOWED_TURNS:
-                message = f"C45 turns={turns} not in {C45_ALLOWED_TURNS}"
-                if C45_IS_NEXT_BATCH_TARGET:
-                    print("C45 EXPECTED  " + message + " (batch 9.1: next batch target, not a gate)")
-                else:
-                    problems.append(message)
-            if any(f["id"] == "C45" for f in rep["failures"]):
-                if C45_IS_NEXT_BATCH_TARGET:
-                    print("C45 EXPECTED  still in failures (batch 9.1: next batch target, not a gate)")
-                else:
-                    problems.append("C45 still in failures")
+            verdict = "达标" if turns == EXPECTED_C45_TURNS else "未达标"
+            print(f"C45 TARGET   turns={turns} expected={EXPECTED_C45_TURNS} -> {verdict}")
+            if turns != EXPECTED_C45_TURNS and fail_on_c45:
+                problems.append(f"C45 turns={turns} expected={EXPECTED_C45_TURNS}")
+            if any(f["id"] == "C45" for f in rep["failures"]) and fail_on_c45:
+                problems.append("C45 still in failures")
             for key in ("orientationCharacterCounts", "orientationFieldMatchCounts",
                         "orientationTextPreviews"):
                 if not c45.get(key):
@@ -180,20 +174,17 @@ def metrics(path, baseline=None, check=False):
         else:
             problems.append("C45 missing from perCard")
 
-        if s["overallFieldRecall"] < MIN_OVERALL_FIELD_RECALL - 1e-9:
-            problems.append(f"overallFieldRecall {s['overallFieldRecall']:.4f} < {MIN_OVERALL_FIELD_RECALL}")
-        if ex["overallFieldRecall"] < MIN_OVERALL_FIELD_RECALL - 1e-9:
-            problems.append(f"overallFieldRecallAfterExtraction {ex['overallFieldRecall']:.4f}"
-                            f" < {MIN_OVERALL_FIELD_RECALL}")
         if baseline:
             base_json = json.load(open(baseline, encoding="utf-8"))
             base_recall = base_json["summary"]["overallFieldRecall"]
-            if s["overallFieldRecall"] < base_recall - 0.001:
-                problems.append(f"overallFieldRecall {s['overallFieldRecall']:.4f} regressed vs baseline {base_recall:.4f}")
+            print(f"recall baseline ocr={base_recall:.4f}  delta={s['overallFieldRecall'] - base_recall:+.4f}")
+            if s["overallFieldRecall"] < base_recall - 1e-9:
+                problems.append(f"overallFieldRecall {s['overallFieldRecall']:.4f} < baseline {base_recall:.4f}")
             base_after = base_json["summary"]["extraction"]["overallFieldRecall"]
-            if ex["overallFieldRecall"] < base_after - 0.001:
+            print(f"recall baseline extracted={base_after:.4f}  delta={ex['overallFieldRecall'] - base_after:+.4f}")
+            if ex["overallFieldRecall"] < base_after - 1e-9:
                 problems.append("overallFieldRecallAfterExtraction "
-                                f"{ex['overallFieldRecall']:.4f} regressed vs baseline {base_after:.4f}")
+                                f"{ex['overallFieldRecall']:.4f} < baseline {base_after:.4f}")
             base_turns = {c["id"]: c["appliedQuarterTurns"] for c in base_json["perCard"]}
             base_detected = {c["id"]: c["detected"] for c in base_json["perCard"]}
             for c in rep["perCard"]:
@@ -203,6 +194,8 @@ def metrics(path, baseline=None, check=False):
                     problems.append(f"{c['id']} turns changed {base_turns.get(c['id'])}->{c['appliedQuarterTurns']}")
                 if base_detected.get(c["id"]) != c["detected"]:
                     problems.append(f"{c['id']} detected changed {base_detected.get(c['id'])}->{c['detected']}")
+        else:
+            print("recall: 无基线，仅报告实测")
         for p in problems:
             print("CHECK FAIL  " + p)
         print("CHECK " + ("PASS" if not problems else "FAIL"))
@@ -244,7 +237,7 @@ if __name__ == "__main__":
     elif cmd == "metrics":
         args = [a for a in sys.argv[2:] if not a.startswith("--")]
         baseline = sys.argv[sys.argv.index("--baseline") + 1] if "--baseline" in sys.argv else None
-        metrics(args[0], baseline, "--check" in sys.argv)
+        metrics(args[0], baseline, "--check" in sys.argv, "--fail-on-c45" in sys.argv)
     else:
         print(__doc__)
         sys.exit(2)

@@ -40,9 +40,15 @@ jobs:
 
       - name: UI tests (simulator)
         run: |
-          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)
+          UDID=$(xcrun simctl list devices available | grep -E '  iPhone' | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}' | head -1)
           echo "Simulator UDID: $UDID"
-          xcodebuild -project CardReplica.xcodeproj -scheme CardReplica -destination "platform=iOS Simulator,id=$UDID" -resultBundlePath "$RUNNER_TEMP/ui.xcresult" test CODE_SIGNING_ALLOWED=NO
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild -project CardReplica.xcodeproj -scheme CardReplica \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/ui.xcresult" \
+            -parallel-testing-enabled NO \
+            test CODE_SIGNING_ALLOWED=NO
 
       - name: Export UI screenshots
         if: always()
@@ -66,7 +72,10 @@ jobs:
         if: failure()
         id: xcresult
         run: |
-          XCR=$(find "$HOME/Library/Developer/Xcode/DerivedData" -name '*.xcresult' -type d | head -1)
+          XCR="$RUNNER_TEMP/ui.xcresult"
+          if [ ! -d "$XCR" ]; then
+            XCR=$(find "$HOME/Library/Developer/Xcode/DerivedData" -name '*.xcresult' -type d | head -1)
+          fi
           echo "xcresult: $XCR"
           echo "xcresult=$XCR" >> "$GITHUB_OUTPUT"
           if [ -n "$XCR" ]; then

@@ -1,7 +1,8 @@
 import json, os, sys
+from pathlib import Path
 from PIL import Image
 
-root = r"C:\Users\wenji\Desktop\移动端应用开发\Homework1\2451316-CamCardReplica"
+root = Path(__file__).resolve().parents[1]
 cards_dir = os.path.join(root, "dataset", "cards")
 gt = json.load(open(os.path.join(root, r"dataset\ground_truth.json"), encoding="utf-8"))["cards"]
 spec = json.load(open(os.path.join(root, r"dataset\cards_spec.json"), encoding="utf-8"))
