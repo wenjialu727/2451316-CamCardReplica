@@ -73,7 +73,7 @@
 
 ## 6. 验证证据
 
-- `openspec validate --all --strict` → `Totals: 11 passed, 0 failed (11 items)`，exit 0。
+- `openspec validate --all --strict` → 批次 12.1 归档四个历史变更后 `Totals: 11 passed, 0 failed (11 items)`，exit 0。
 - `openspec list` → active 空；archive 下五个变更（批次 12.1 四个历史 + 批次 13 `2026-11-30-revise-from-peer-review`）。批次 13 归档后 `validate --all --strict` 输出 `Totals: 10 passed, 0 failed (10 items)`，exit 0。
 - 7 个新建 spec 与 data-model 追加 3 块，共 30 条 requirement 与源 delta 字节级比对：一致 30 / 差异 0。
 - 四个 Purpose 原本不足 50 字符被 strict 拒绝，已按批次 12.1 更新的四句替换后通过

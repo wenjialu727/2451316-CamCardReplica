@@ -5,7 +5,7 @@
 
 ## 0. 一句话定位
 
-同济大学移动应用开发课程（42040101）作业1：100% 黑盒复刻 CamCard「名片数字化与联系人管理」功能切片的 iOS 工程。规格驱动开发（SDD + OpenSpec + TRAE 风格）。W1 规格、W2 骨架、W3 Vision 管线、W4 结构化提取与人工校验、W5 本地持久化与联系人导出、W6 功能闭环与验收均已完成且 CI 全绿（末轮 run 42459168166）；**主线开发已收尾，剩余为三项待验证项**（见 §3）。
+同济大学移动应用开发课程（42040101）作业1：100% 黑盒复刻 CamCard「名片数字化与联系人管理」功能切片的 iOS 工程。规格驱动开发（SDD + OpenSpec + TRAE 风格）。W1 规格、W2 骨架、W3 Vision 管线、W4 结构化提取与人工校验、W5 本地持久化与联系人导出、W6 功能闭环与验收均已完成且 CI 全绿（末轮 run 46366767427，2026-11-30）；**主线开发已收尾，剩余为三项待验证项**（见 §3）。
 
 ## 1. 作业目标与硬约束
 
@@ -33,7 +33,7 @@
 
 **关键实测数字（46 张，CI macOS，artifact evaluation-report.json）**：GT 非空字段 291；OCR 基线字段召回 257/291 = 88.32%；提取后 261/291 = 89.69%；词典纠错命中 15 次；平均行置信度 0.6375（低于 0.7 复核阈值，含低置信或纠错字段的卡片进入人工校验页，属设计内行为）；失败卡 41/46；矩形检测率 6/46 = 13.04%（C41–C46 名片置于背景、含独立边界，全部检出，C45 透视畸变、C46 边缘遮挡，透视矫正路径 CI 可验证）。详见 docs/验证报告.md §5。
 
-**OpenSpec 变更**：build-card-holder-skeleton（W2）、build-capture-and-ocr（W3）、build-field-extraction-and-confirm（W4）、build-persistence-and-export（W5，含 specs/data-model、persistence、export）。四个变更均已实现并 CI 全绿，且已于 2026-11-30 以 `--skip-specs` 归入 `openspec/changes/archive/`；主干 `openspec/specs/` 同步补全为 10 个 capability、43 条 requirement（`validate --all --strict` → 11 passed / 0 failed）。依据与决策见 `docs/evidence/openspec-reconciliation.md`。
+**OpenSpec 变更**：build-card-holder-skeleton（W2）、build-capture-and-ocr（W3）、build-field-extraction-and-confirm（W4）、build-persistence-and-export（W5，含 specs/data-model、persistence、export）。四个变更均已实现并 CI 全绿，且已于 2026-11-30 以 `--skip-specs` 归入 `openspec/changes/archive/`；主干 `openspec/specs/` 同步补全为 10 个 capability、43 条 requirement（`validate --all --strict` → 10 passed / 0 failed，五个变更归档后 active 清零）。依据与决策见 `docs/evidence/openspec-reconciliation.md`。
 
 ## 3. 剩余待办（W1–W6 已完成）
 

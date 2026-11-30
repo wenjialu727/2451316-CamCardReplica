@@ -29,7 +29,7 @@ TRAE 聊天命令使用连字符（`/opsx-propose` 等）；CLI 命令写在终�
 | build-capture-and-ocr | W3 | 已完成（相机入口/相册导入、区域检测、透视矫正、OCR 中间态；已归档） |
 | build-field-extraction-and-confirm | W4 | 已完成（结构化提取、词典纠错、人工确认闭环；已归档） |
 | build-persistence-and-export | W5 | 已完成（JSON 文件持久化、图片落盘、VCF 导出、T18/T19；已归档） |
-| final-acceptance | W6 | T01–T21 全通过（含 T21 端到端旅程）、误差分析、回归、10 张截图；openspec archive 与严格校验已于 2026-11-30 在本机完成（10 capability / 43 requirement，11 passed / 0 failed） |
+| final-acceptance | W6 | T01–T21 全通过（含 T21 端到端旅程）、误差分析、回归、10 张截图；openspec archive 与严格校验已于 2026-11-30 在本机完成（10 capability / 43 requirement，10 passed / 0 failed；批次 12.1 归档四个历史变更时为 11 passed，批次 13 归档 revise 后为 10） |
 
 ## 4. 常用命令
 
