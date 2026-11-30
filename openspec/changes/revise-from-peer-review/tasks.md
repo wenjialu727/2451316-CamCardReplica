@@ -45,11 +45,11 @@
 
 ## Verification Gates（CI / 实验室回填，本机不勾选）
 - [x] `python scripts/verify_project.py` 每批改动后本机通过（静态校验，本机可执行）
-- [ ] `swift build` / `swift test` 全绿（GitHub Actions）
-- [ ] `CardDatasetEvaluator` 46 卡评估：检测率、OCR 召回、提取召回、`cardsFlaggedForReview` 新口径产出
-- [ ] `xcodebuild build` + 模拟器 UI 测试（含手动新建、区域调整）通过
+- [x] `swift build` / `swift test` 全绿（GitHub Actions run 46262263069）
+- [x] `CardDatasetEvaluator` 46 卡评估：检测率 6/46、OCR 召回 88.66%、提取召回 90.38%（263/291）、`cardsFlaggedForReview`=17 新口径产出（run 46262263069）
+- [x] `xcodebuild build` + 模拟器 UI 测试（含手动新建、区域调整）通过（run 46262263069，首轮 3 例模拟器超时抖动，rerun-failed-jobs 后全绿）
 - [ ] 先归档四个历史变更，再 `npx --no-install openspec validate --all --strict` 通过
-- [ ] 回填 `docs/验证报告.md` / `README.md` 数字（批次 7，用户带回 CI 结果）
+- [x] 回填 `docs/验证报告.md` / `README.md` 数字（run 46262263069）
 - [ ] `openspec archive revise-from-peer-review`（实验室/CI）
 
 ## 验收说明
