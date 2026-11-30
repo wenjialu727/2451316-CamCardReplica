@@ -8,7 +8,8 @@ import Foundation
 /// Batch 9.2 tests whether a physical upscale separates them.
 public enum OcrImagePreparation {
     /// Vision floors equally on every direction while glyphs stay this small.
-    public static let minimumShortSide = 400
+    /// Raised 400 → 600 for the second experiment round (C45 short side 247 ⇒ 3x).
+    public static let minimumShortSide = 600
     /// Upper bound so a tiny crop cannot explode memory or runtime.
     public static let maximumUpscaleFactor = 4
 
