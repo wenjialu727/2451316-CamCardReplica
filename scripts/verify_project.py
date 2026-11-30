@@ -54,8 +54,13 @@ try:
     import yaml
 except ImportError:
     yaml = None
-for rel in [r"openspec\config.yaml", r"openspec\changes\build-card-holder-skeleton\.openspec.yaml"]:
-    p = os.path.join(root, rel)
+yaml_paths = [os.path.join(root, r"openspec\config.yaml")]
+for dirpath, _, files in os.walk(os.path.join(root, "openspec", "changes")):
+    for fn in files:
+        if fn == ".openspec.yaml":
+            yaml_paths.append(os.path.join(dirpath, fn))
+for p in yaml_paths:
+    rel = os.path.relpath(p, root)
     if yaml:
         with open(p, encoding="utf-8") as f:
             yaml.safe_load(f)

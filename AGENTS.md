@@ -33,14 +33,13 @@
 
 **关键实测数字（46 张，CI macOS，artifact evaluation-report.json）**：GT 非空字段 291；OCR 基线字段召回 257/291 = 88.32%；提取后 261/291 = 89.69%；词典纠错命中 15 次；平均行置信度 0.6375（低于 0.7 复核阈值，含低置信或纠错字段的卡片进入人工校验页，属设计内行为）；失败卡 41/46；矩形检测率 6/46 = 13.04%（C41–C46 名片置于背景、含独立边界，全部检出，C45 透视畸变、C46 边缘遮挡，透视矫正路径 CI 可验证）。详见 docs/验证报告.md §5。
 
-**OpenSpec 变更**：build-card-holder-skeleton（W2）、build-capture-and-ocr（W3）、build-field-extraction-and-confirm（W4）、build-persistence-and-export（W5，含 specs/data-model、persistence、export）。四个变更均已实现并 CI 全绿，但**尚未归档**（未合并进 openspec/specs/ 主规格、无 archive/），需在实验室/CI 用 `openspec archive` 依次归档。
+**OpenSpec 变更**：build-card-holder-skeleton（W2）、build-capture-and-ocr（W3）、build-field-extraction-and-confirm（W4）、build-persistence-and-export（W5，含 specs/data-model、persistence、export）。四个变更均已实现并 CI 全绿，且已于 2026-11-30 以 `--skip-specs` 归入 `openspec/changes/archive/`；主干 `openspec/specs/` 同步补全为 10 个 capability、43 条 requirement（`validate --all --strict` → 11 passed / 0 failed）。依据与决策见 `docs/evidence/openspec-reconciliation.md`。
 
 ## 3. 剩余待办（W1–W6 已完成）
 
-以下三项均无法在本机（Windows）或有网络的 CI 上完成，需实验室 macOS 或物理 iPhone：
+以下两项无法在本机（Windows）或有网络的 CI 上完成，需实验室 macOS 或物理 iPhone：
 
-- OpenSpec 归档：用 `openspec archive` 依次归档 build-card-holder-skeleton、build-capture-and-ocr、build-field-extraction-and-confirm、build-persistence-and-export，把 W3–W6 能力合并进 openspec/specs/ 主规格。
-- OpenSpec CLI 严格校验：`npm install` + `npm run spec:init` + `npx --no-install openspec validate --all --strict`（OpenSpec 固定 1.13.2，Windows 兼容性待确认）。
+- `revise-from-peer-review` 归档：待批次 13 定稿后执行 `openspec archive revise-from-peer-review`（当前保持 active）。
 - 真机验证：物理 iPhone 上的相机拍摄（权限/预览/快门/重拍）与实拍照片的矩形检测/透视矫正链路；模拟器无相机，CI 不覆盖。
 
 已完成的验收动作：T01–T21 与 docs/UI验收清单.md 已逐项过（详见 docs/验证报告.md §3）；10 张 UI 截图已入 docs/screenshots/ 并附 docs/UI截图对比说明.md。
