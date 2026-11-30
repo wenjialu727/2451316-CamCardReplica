@@ -39,7 +39,7 @@
 
 以下两项无法在本机（Windows）或有网络的 CI 上完成，需实验室 macOS 或物理 iPhone：
 
-- `revise-from-peer-review` 归档：待批次 13 定稿后执行 `openspec archive revise-from-peer-review`（当前保持 active）。
+- `revise-from-peer-review` 归档：已归档（2026-11-30，`--skip-specs`），active 变更清零。
 - 真机验证：物理 iPhone 上的相机拍摄（权限/预览/快门/重拍）与实拍照片的矩形检测/透视矫正链路；模拟器无相机，CI 不覆盖。
 
 已完成的验收动作：T01–T21 与 docs/UI验收清单.md 已逐项过（详见 docs/验证报告.md §3）；10 张 UI 截图已入 docs/screenshots/ 并附 docs/UI截图对比说明.md。

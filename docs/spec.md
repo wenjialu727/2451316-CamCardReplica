@@ -170,7 +170,7 @@ BusinessCard
 | 项 | 影响 | 对策 |
 |---|---|---|
 | CamCard 参考版本 | 行为细节可能漂移 | 已锁定 8.65.0（官方 App Store id349447615）；真机观察后只做差异修订（2.1） |
-| OCR 引擎选择 | 准确率差异 | 已终锁：主选 iOS Vision（内置离线、无第三方依赖，VNDetectRectanglesRequest+VNRecognizeTextRequest 同框架闭环）；ML Kit 作备选对照保留。经 CI（macOS）46 张数据集字段级实测：OCR 基线召回 88.66%（258/291），提取后 90.38%（263/291，明细见 docs/验证报告.md §5，run 46262263069）后锁定；矩形检测率 6/46（C41–C46 名片置于背景全部检出，透视矫正路径已可验证） |
+| OCR 引擎选择 | 准确率差异 | 已终锁：主选 iOS Vision（内置离线、无第三方依赖，VNDetectRectanglesRequest+VNRecognizeTextRequest 同框架闭环）；ML Kit 作备选对照保留。经 CI（macOS）46 张数据集字段级实测：OCR 基线召回 88.66%（258/291），提取后 90.38%（263/291，明细见 docs/验证报告.md §5，run 46366767427）后锁定；矩形检测率 6/46（C41–C46 名片置于背景全部检出，透视矫正路径已可验证） |
 | Vision 中文语言校正限制 | 中文不支持 language correction/customWords（Apple 文档明确） | 人名/公司名等专有名词纠错放在 W4 字段提取层做规则/词典兜底，不依赖 OCR 引擎 |
 | 数据集规模 46 张（作业建议 30–50） | 覆盖面 | v3 已扩充至 46 张（新增旋转/低照度/英文竖版/双语竖版/最简缺字段，以及 6 张置于背景的检测样本，含透视畸变与边缘遮挡） |
-| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）作日常替代验证完成：swift build、swift test、46 张数据集实测、模拟器 UI 测试与截图导出全绿（末轮 run 46262263069，2026-11-29）；相机拍摄已实现，**未在物理 iPhone 验证**（模拟器无相机） |
+| 实验室 Mac 上构建验证 | 本机（Windows）无法编译 SwiftUI | 已由 GitHub Actions（macos-15/Xcode 16）作日常替代验证完成：swift build、swift test、46 张数据集实测、模拟器 UI 测试与截图导出全绿（末轮 run 46366767427，2026-11-30）；相机拍摄已实现，**未在物理 iPhone 验证**（模拟器无相机） |

@@ -45,16 +45,16 @@
 
 ## Verification Gates（CI / 实验室回填，本机不勾选）
 - [x] `python scripts/verify_project.py` 每批改动后本机通过（静态校验，本机可执行）
-- [x] `swift build` / `swift test` 全绿（GitHub Actions run 46262263069）
-- [x] `CardDatasetEvaluator` 46 卡评估：检测率 6/46、OCR 召回 88.66%、提取召回 90.38%（263/291）、`cardsFlaggedForReview`=17 新口径产出（run 46262263069）
-- [x] `xcodebuild build` + 模拟器 UI 测试（含手动新建、区域调整）通过（run 46262263069，首轮 3 例模拟器超时抖动，rerun-failed-jobs 后全绿）
-- [ ] 先归档四个历史变更，再 `npx --no-install openspec validate --all --strict` 通过
-- [x] 回填 `docs/验证报告.md` / `README.md` 数字（run 46262263069）
-- [ ] `openspec archive revise-from-peer-review`（实验室/CI）
+- [x] `swift build` / `swift test` 全绿（GitHub Actions run 46366767427）
+- [x] `CardDatasetEvaluator` 46 卡评估：检测率 6/46、OCR 召回 88.66%、提取召回 90.38%（263/291）、`cardsFlaggedForReview`=17 新口径产出（run 46366767427）
+- [x] `xcodebuild build` + 模拟器 UI 测试（含手动新建、区域调整）通过（run 46366767427）
+- [x] 先归档四个历史变更，再 `npx --no-install openspec validate --all --strict` 通过（11 passed / 0 failed，2026-11-30）
+- [x] 回填 `docs/验证报告.md` / `README.md` 数字（run 46366767427）
+- [x] `openspec archive revise-from-peer-review`（2026-11-30，`--skip-specs`）
 
 ## Batch 10–11: 数字回填与 C45 收尾结论
 - [x] 10.1 根 `evaluation-report.json` 用 CI artifact 覆盖并注明来源 run（本地引用文件，gitignore）
-- [x] 10.2 README / docs 验证报告 / spec / AI 能力边界 / 追踪表 / AI 协作记录指标统一到 run 46262263069
+- [x] 10.2 README / docs 验证报告 / spec / AI 能力边界 / 追踪表 / AI 协作记录指标统一到 run 46366767427
 - [x] 10.3 验证报告补 C45 数据集缺陷重建说明
 - [x] 11.1 C45 方向判据取证：置信度饱和、宽高比反向、字符数与字段命中峰值指向错误方向，四条候选判据均失效（run 46329747655）
 - [x] 11.2 判定 C45 方向判据不实施，作为已知局限记录于 README 与 docs/验证报告.md §5（判对方向仍不离 failures，主因为小字识别质量）
@@ -62,3 +62,9 @@
 ## 验收说明
 - 每个勾选项须附真实证据（CI 日志 / artifact / 静态校验输出）；运行类验证不提前勾选。
 - 「与计划的偏差」必须写进每批完成报告，不得静默变更范围。
+
+## Batch 12: UI 反馈最终状态（批次 13 回写）
+- [x] 12.1 相机权限拒绝路径：已实现（INFOPLIST_KEY_NSCameraUsageDescription 已声明），未在设备/模拟器上验证（模拟器无相机，UI 测试未覆盖）
+- [x] 12.2 双手机号校对页（mobile2/phone2 字段录入）：已实现（BusinessCard 扩展 + 确认页/详情页/搜索同步），未在设备/模拟器上验证（模拟器构建通过，无专项 UI 测试覆盖双手机号场景）
+- [x] 12.3 保存失败提示（图片失败不悬空 + JSON 失败报错）：已实现（ScanConfirmView.saveAndDismiss 去除 try?，错误原样上抛），未在设备/模拟器上验证（注入失败路径单测覆盖，UI 层无专项模拟失败场景）
+- [x] 12.4 手动旋转 90°：已实现（Orientation correction 为「自动四方向投票 + 手动旋转」组合），未在设备/模拟器上验证（投票决策由单测覆盖，真实旋转照片效果以 CI 数据集口径为准，真机未验证）
