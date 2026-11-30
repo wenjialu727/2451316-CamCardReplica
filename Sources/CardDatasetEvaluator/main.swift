@@ -47,8 +47,6 @@ private struct CardEvaluation: Codable {
     let orientationFieldMatchCounts: [Int]
     /// Per-direction short text preview (diagnostic evidence).
     let orientationTextPreviews: [String]
-    /// Integer magnification applied to the crop before OCR (1 = none).
-    let recognitionUpscaleFactor: Int
 }
 
 private struct FieldMatch: Codable {
@@ -147,7 +145,7 @@ private func main() throws {
                 extractionCard: [:], needsReviewCount: 0, appliedQuarterTurns: 0,
                 orientationConfidences: [], orientationHorizontalRatios: [],
                 orientationCharacterCounts: [], orientationFieldMatchCounts: [],
-                orientationTextPreviews: [], recognitionUpscaleFactor: 1
+                orientationTextPreviews: []
             ))
             continue
         }
@@ -205,8 +203,7 @@ private func main() throws {
             orientationHorizontalRatios: result.orientationHorizontalRatios,
             orientationCharacterCounts: result.orientationCharacterCounts,
             orientationFieldMatchCounts: result.orientationFieldMatchCounts,
-            orientationTextPreviews: result.orientationTextPreviews,
-            recognitionUpscaleFactor: result.recognitionUpscaleFactor
+            orientationTextPreviews: result.orientationTextPreviews
         ))
     }
 

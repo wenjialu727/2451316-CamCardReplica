@@ -139,19 +139,6 @@ def metrics(path, baseline=None, check=False, fail_on_c45=False):
         print("C45 fields  " + json.dumps(c45.get("extractionCard", {}), ensure_ascii=False))
         in_failures = any(f["id"] == "C45" for f in rep["failures"])
         print(f"C45 in failures: {in_failures}")
-        print(f"C45 upscale={c45.get('recognitionUpscaleFactor', 1)}")
-        print(f"C45 selected-confidence={c45['averageConfidence']:.4f}"
-              " (>0.3 视为打破地板)")
-
-    others = [c for c in rep["perCard"] if c["id"] != "C45"]
-    distribution = {}
-    for card in others:
-        factor = card.get("recognitionUpscaleFactor", 1)
-        distribution[factor] = distribution.get(factor, 0) + 1
-    non_one = [c["id"] for c in others if c.get("recognitionUpscaleFactor", 1) != 1]
-    print("upscale factors: "
-          + " ".join(f"{k}x={v}" for k, v in sorted(distribution.items()))
-          + "，非 1 的 id: " + json.dumps(non_one, ensure_ascii=False))
 
     if baseline:
         with open(baseline, encoding="utf-8") as f:

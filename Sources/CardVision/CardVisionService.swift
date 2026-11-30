@@ -79,9 +79,6 @@ public struct CardVisionService: Sendable {
         case noCardRegionFound
         case textRecognitionFailed
         case rotationFailed
-        /// Pre-OCR magnification could not be rendered. Never swallowed: keeping
-        /// the original would hide whether the amplifier ran at all.
-        case imagePreparationFailed
     }
 
     public init() {}
@@ -200,34 +197,6 @@ public struct CardVisionService: Sendable {
         return rotated
     }
 
-    // MARK: - Pre-OCR magnification (batch 9.2)
-
-    /// Physically redraw the image at an integer multiple, using the same
-    /// CoreGraphics path as `rotate`. Throws instead of returning the original:
-    /// a silently skipped upscale would make "amplifier never ran" and
-    /// "amplification did not help" indistinguishable in the report.
-    public func upscale(_ cgImage: CGImage, factor: Int) throws -> CGImage {
-        guard factor > 1 else { return cgImage }
-        let width = cgImage.width * factor
-        let height = cgImage.height * factor
-        guard let colorSpace = cgImage.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(
-                  data: nil,
-                  width: width,
-                  height: height,
-                  bitsPerComponent: 8,
-                  bytesPerRow: 0,
-                  space: colorSpace,
-                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-              ) else {
-            throw ServiceError.imagePreparationFailed
-        }
-        context.interpolationQuality = .high
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-        guard let scaled = context.makeImage() else { throw ServiceError.imagePreparationFailed }
-        return scaled
-    }
-
     // MARK: - Feature 3/4: automatic orientation (peer review R03)
 
     /// Recognizes the (already cropped) card in the best of four quarter turns.
@@ -250,19 +219,9 @@ public struct CardVisionService: Sendable {
         ratios: [Double],
         characterCounts: [Int],
         fieldMatchCounts: [Int],
-        previews: [String],
-        upscaleFactor: Int
+        previews: [String]
     ) {
-        // Tiny crops make Vision floor every direction at the same confidence, so
-        // the vote has nothing to separate. Recognition -- and only recognition --
-        // runs on a magnified copy; the returned display image stays at original
-        // scale so the UI framing and historical screenshots do not change.
-        let factor = OcrImagePreparation.upscaleFactor(
-            shortSide: min(cgImage.width, cgImage.height)
-        )
-        let recognitionImage = try upscale(cgImage, factor: factor)
-
-        let base = try recognizeText(in: recognitionImage)
+        let base = try recognizeText(in: cgImage)
         let baseEvidence = Self.evidence(for: base)
         if base.averageConfidence >= fastPathThreshold || base.isEmpty {
             return (
@@ -271,12 +230,11 @@ public struct CardVisionService: Sendable {
                 [OrientationVoting.horizontalRatio(lines: base.lines)],
                 [baseEvidence.characters],
                 [baseEvidence.fieldHits],
-                [baseEvidence.preview],
-                factor
+                [baseEvidence.preview]
             )
         }
 
-        var images: [CGImage] = [recognitionImage, recognitionImage, recognitionImage, recognitionImage]
+        var images: [CGImage] = [cgImage, cgImage, cgImage, cgImage]
         var results: [OcrResult?] = [base, nil, nil, nil]
         var ratios = [OrientationVoting.horizontalRatio(lines: base.lines), 0, 0, 0]
         var characters = [baseEvidence.characters, 0, 0, 0]
@@ -285,7 +243,7 @@ public struct CardVisionService: Sendable {
         for turns in 1...3 {
             // A rotation failure must not be masked as "same image"; skip the
             // direction and let the vote decide on the measured ones.
-            guard let rotated = try? rotate(recognitionImage, quarterTurns: turns) else { continue }
+            guard let rotated = try? rotate(cgImage, quarterTurns: turns) else { continue }
             images[turns] = rotated
             guard let ocr = try? recognizeText(in: rotated) else { continue }
             results[turns] = ocr
@@ -301,20 +259,9 @@ public struct CardVisionService: Sendable {
             fastPathThreshold: fastPathThreshold
         )
         guard let chosenOCR = results[chosen] else {
-            return (cgImage, base, 0, confidences, ratios, characters, fieldHits, previews, factor)
+            return (cgImage, base, 0, confidences, ratios, characters, fieldHits, previews)
         }
-        let displayImage: CGImage
-        if factor > 1 {
-            // Re-draw the unmagnified crop in the chosen direction: same framing
-            // as before this batch, only the pixels fed to OCR got bigger.
-            displayImage = try rotate(cgImage, quarterTurns: chosen)
-        } else {
-            displayImage = images[chosen]
-        }
-        return (
-            displayImage, chosenOCR, chosen,
-            confidences, ratios, characters, fieldHits, previews, factor
-        )
+        return (images[chosen], chosenOCR, chosen, confidences, ratios, characters, fieldHits, previews)
     }
 
     /// Diagnostic evidence for one direction: how many non-whitespace characters
@@ -365,8 +312,7 @@ public struct CardVisionService: Sendable {
                 orientationHorizontalRatios: oriented.ratios,
                 orientationCharacterCounts: oriented.characterCounts,
                 orientationFieldMatchCounts: oriented.fieldMatchCounts,
-                orientationTextPreviews: oriented.previews,
-                recognitionUpscaleFactor: oriented.upscaleFactor
+                orientationTextPreviews: oriented.previews
             )
         }.value
     }
@@ -436,8 +382,7 @@ public struct CardVisionService: Sendable {
             orientationHorizontalRatios: oriented.ratios,
             orientationCharacterCounts: oriented.characterCounts,
             orientationFieldMatchCounts: oriented.fieldMatchCounts,
-            orientationTextPreviews: oriented.previews,
-            recognitionUpscaleFactor: oriented.upscaleFactor
+            orientationTextPreviews: oriented.previews
         )
     }
 }
@@ -467,9 +412,6 @@ public struct CardScanPipelineResult: @unchecked Sendable {
     public let orientationFieldMatchCounts: [Int]
     /// Per-direction short text preview (diagnostic).
     public let orientationTextPreviews: [String]
-    /// Integer magnification applied to the crop before OCR (1 = none).
-    /// Diagnostic: records whether the small-region upscale actually ran.
-    public let recognitionUpscaleFactor: Int
 
     public init(
         original: CGImage,
@@ -481,8 +423,7 @@ public struct CardScanPipelineResult: @unchecked Sendable {
         orientationHorizontalRatios: [Double] = [],
         orientationCharacterCounts: [Int] = [],
         orientationFieldMatchCounts: [Int] = [],
-        orientationTextPreviews: [String] = [],
-        recognitionUpscaleFactor: Int = 1
+        orientationTextPreviews: [String] = []
     ) {
         self.original = original
         self.corrected = corrected
@@ -494,6 +435,5 @@ public struct CardScanPipelineResult: @unchecked Sendable {
         self.orientationCharacterCounts = orientationCharacterCounts
         self.orientationFieldMatchCounts = orientationFieldMatchCounts
         self.orientationTextPreviews = orientationTextPreviews
-        self.recognitionUpscaleFactor = recognitionUpscaleFactor
     }
 }
