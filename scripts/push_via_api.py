@@ -5,6 +5,28 @@ REPO = "wenjialu727/2451316-CamCardReplica"
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = os.environ["GH_TOKEN"]
 API = "https://api.github.com/repos/" + REPO
+DEFAULT_REF = "main"
+
+def parse_ref(argv):
+    ref = DEFAULT_REF
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--ref":
+            if i + 1 >= len(argv):
+                sys.exit("--ref requires a branch name")
+            ref = argv[i + 1]
+            i += 2
+        elif arg.startswith("--ref="):
+            ref = arg.split("=", 1)[1]
+            i += 1
+        else:
+            sys.exit("unknown argument: " + arg)
+    if not ref:
+        sys.exit("--ref must not be empty")
+    return ref
+
+REF = parse_ref(sys.argv[1:])
 
 def req(method, url, body=None, tries=3):
     data = json.dumps(body).encode() if body is not None else None
@@ -38,8 +60,8 @@ def has_commits():
     st, _ = req("GET", API + "/commits?per_page=1")
     return st == 200
 
-def current_main_sha():
-    st, res = req("GET", API + "/git/ref/heads/main")
+def branch_sha(ref):
+    st, res = req("GET", API + "/git/ref/heads/" + ref)
     return (res or {}).get("object", {}).get("sha") if st == 200 else None
 
 # GitHub Git Data API refuses blobs on a totally empty repo (409).
@@ -53,9 +75,12 @@ if not has_commits():
     if st != 201:
         sys.exit(1)
     seed_sha = res["commit"]["sha"]
+elif branch_sha(REF) is not None:
+    seed_sha = branch_sha(REF)
+    print("parent (current %s):" % REF, seed_sha)
 else:
-    seed_sha = current_main_sha()
-    print("parent (current main):", seed_sha)
+    seed_sha = branch_sha(DEFAULT_REF)
+    print("branch %s not found; branching from %s: %s" % (REF, DEFAULT_REF, seed_sha))
 
 paths = git(["ls-files", "-z"]).stdout.decode("utf-8").split("\0")
 paths = [p for p in paths if p]
@@ -90,12 +115,12 @@ if st != 201:
     sys.exit(1)
 sha = cres["sha"]
 
-st, rres = req("POST", API + "/git/refs", {"ref": "refs/heads/main", "sha": sha})
+st, rres = req("POST", API + "/git/refs", {"ref": "refs/heads/" + REF, "sha": sha})
 if st == 201:
     print("ref created ok")
 else:
-    st2, _ = req("PATCH", API + "/git/refs/heads/main", {"sha": sha, "force": True})
+    st2, _ = req("PATCH", API + "/git/refs/heads/" + REF, {"sha": sha, "force": True})
     print("ref updated:", st2)
 
-st, br = req("GET", API + "/branches/main")
+st, br = req("GET", API + "/branches/" + REF)
 print("verify branch:", (br or {}).get("name"), ((br or {}).get("commit") or {}).get("sha"))
