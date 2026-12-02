@@ -21,9 +21,15 @@ final class QuadGeometryTests: XCTestCase {
         XCTAssertEqual(result.topLeft.x, QuadGeometry.minimumCoordinate, accuracy: 0.0001)
     }
 
-    func testMoveCornerBeyondTopEdgeClampsToMaximum() {
+    // Dragging past the top edge is capped by the opposite edge minus the
+    // minimum gap (corner-order rule), not by the naked 0.98 bound.
+    func testMoveCornerBeyondTopEdgeIsCappedByOppositeEdge() {
         let result = QuadGeometry.moved(.bottomRight, to: CGPoint(x: 0.80, y: 1.60), in: standard)
-        XCTAssertEqual(result.bottomRight.y, QuadGeometry.maximumCoordinate, accuracy: 0.0001)
+        XCTAssertEqual(
+            result.bottomRight.y,
+            standard.topRight.y - QuadGeometry.minimumGap,
+            accuracy: 0.0001
+        )
     }
 
     func testNormalizedPointFlipsYAxis() {
