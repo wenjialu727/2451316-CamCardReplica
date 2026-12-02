@@ -75,6 +75,31 @@ print(
     % (text.count("("), text.count(")"), text.count("{"), text.count("}"))
 )
 
+# 3c) pbxproj object identity checks (R3.2): duplicate ids, phase member types
+definition_ids = re.findall(r"\n\t\t([0-9A-F]{24}) = \{", text)
+duplicate_ids = sorted({i for i in definition_ids if definition_ids.count(i) > 1})
+assert not duplicate_ids, "duplicate pbxproj object ids: %s" % duplicate_ids
+
+buildfile_ids = set(re.findall(r"([0-9A-F]{24}) = \{isa = PBXBuildFile;", text))
+phase_lists = re.findall(
+    r"([0-9A-F]{24}) = \{isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = \(([\s\S]*?)\);",
+    text,
+)
+for phase_id, members in phase_lists:
+    for member in re.findall(r"[0-9A-F]{24}", members):
+        if member not in buildfile_ids:
+            isa_match = re.search(rf"\n\t\t{member} = \{{isa = (\w+);", text)
+            isa = isa_match.group(1) if isa_match else "unknown"
+            raise AssertionError(
+                "build phase %s lists %s which is not a PBXBuildFile (isa = %s)"
+                % (phase_id, member, isa)
+            )
+
+print(
+    "pbxproj identity OK | duplicate ids: 0 | phase members typed: %d phases"
+    % len(phase_lists)
+)
+
 # 4) Light Swift sanity: brace/paren/bracket balance
 swift_files = []
 for dirpath, _, names in os.walk(root):
