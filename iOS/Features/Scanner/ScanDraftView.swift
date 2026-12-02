@@ -1,34 +1,189 @@
 import SwiftUI
 
-/// Draft state after an image is captured or imported. Detection and correction
-/// arrive in R3; nothing is persisted here.
+/// Draft state after an image is captured or imported: detect the card quad,
+/// let the user adjust corners, then produce a corrected image.
 struct ScanDraftView: View {
     let image: SendableCGImage
+    let detector: any CardDetecting
+    let corrector: any CardCorrecting
     let onRetake: () -> Void
+
+    @State private var phase: Phase = .detecting
+    @State private var detectionToken = UUID()
+    @State private var isAdjustPresented = false
+    @State private var correctedImage: SendableCGImage?
+    @State private var isCorrectedPresented = false
+
+    private enum Phase {
+        case detecting
+        case detected(NormalizedQuad)
+        case missed
+    }
 
     var body: some View {
         GeometryReader { proxy in
             VStack(spacing: 16) {
-                Image(decorative: image.image, scale: 1)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: proxy.size.height * 0.6)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                Text("已获取图像，检测与矫正将在 R3 接入")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("draftNotice")
-                Button("重拍 / 重新选择") {
-                    onRetake()
-                }
-                .accessibilityIdentifier("retakeButton")
-                .buttonStyle(.borderedProminent)
+                imageArea(imageHeight: proxy.size.height * 0.6)
+                notice
+                actions
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding()
         }
         .navigationTitle("图像草稿")
         .navigationBarTitleDisplayMode(.inline)
+        .task { await runDetection() }
+        .navigationDestination(isPresented: $isAdjustPresented) {
+            QuadAdjustView(
+                image: image,
+                initialQuad: currentQuad,
+                onConfirm: { newQuad in
+                    phase = .detected(newQuad)
+                    isAdjustPresented = false
+                },
+                onCancel: {
+                    isAdjustPresented = false
+                }
+            )
+        }
+        .navigationDestination(isPresented: $isCorrectedPresented) {
+            if let correctedImage {
+                ScanCorrectedView(image: correctedImage) {
+                    onRetake()
+                }
+            }
+        }
+    }
+
+    private func imageArea(imageHeight: CGFloat) -> some View {
+        Image(decorative: image.image, scale: 1)
+            .resizable()
+            .scaledToFit()
+            .frame(maxHeight: imageHeight)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                GeometryReader { imageGeo in
+                    if case let .detected(quad) = phase {
+                        let rect = fittedRect(in: imageGeo.size)
+                        Path { path in
+                            path.move(to: viewPoint(quad.topLeft, in: rect))
+                            path.addLine(to: viewPoint(quad.topRight, in: rect))
+                            path.addLine(to: viewPoint(quad.bottomRight, in: rect))
+                            path.addLine(to: viewPoint(quad.bottomLeft, in: rect))
+                            path.closeSubpath()
+                        }
+                        .stroke(Color.accentColor, lineWidth: 2)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("名片区域")
+                        .accessibilityIdentifier("quadOverlay")
+                    }
+                }
+            }
+    }
+
+    private var notice: some View {
+        Text(noticeText)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("draftNotice")
+    }
+
+    private var noticeText: String {
+        switch phase {
+        case .detecting:
+            return "正在检测名片区域…"
+        case .detected:
+            return "已检测到名片区域"
+        case .missed:
+            return "未检测到名片区域"
+        }
+    }
+
+    private var actions: some View {
+        VStack(spacing: 12) {
+            switch phase {
+            case .detecting:
+                ProgressView()
+                    .controlSize(.small)
+            case .detected:
+                HStack(spacing: 12) {
+                    Button("调整四角") {
+                        isAdjustPresented = true
+                    }
+                    .accessibilityIdentifier("adjustQuadButton")
+                    Button("确认矫正") {
+                        confirm()
+                    }
+                    .accessibilityIdentifier("confirmQuadButton")
+                    .buttonStyle(.borderedProminent)
+                }
+            case .missed:
+                HStack(spacing: 12) {
+                    Button("手动框选") {
+                        isAdjustPresented = true
+                    }
+                    .accessibilityIdentifier("adjustQuadButton")
+                    Button("继续用整图") {
+                        confirm()
+                    }
+                    .accessibilityIdentifier("confirmQuadButton")
+                    .buttonStyle(.borderedProminent)
+                }
+            }
+            Button("重拍 / 重新选择") {
+                onRetake()
+            }
+            .accessibilityIdentifier("retakeButton")
+        }
+    }
+
+    private var currentQuad: NormalizedQuad? {
+        if case let .detected(quad) = phase {
+            return quad
+        }
+        return nil
+    }
+
+    private func runDetection() async {
+        let token = UUID()
+        detectionToken = token
+        let quad = await detector.detectQuad(in: image)
+        guard detectionToken == token else { return }
+        phase = quad.map { Phase.detected($0) } ?? .missed
+    }
+
+    private func confirm() {
+        let quad = currentQuad
+        Task {
+            let corrected = await corrector.correctedImage(image, quad: quad)
+            guard !Task.isCancelled else { return }
+            correctedImage = corrected
+            isCorrectedPresented = true
+        }
+    }
+
+    private func fittedRect(in size: CGSize) -> CGRect {
+        let imageSize = CGSize(width: image.image.width, height: image.image.height)
+        guard imageSize.width > 0, imageSize.height > 0,
+              size.width > 0, size.height > 0 else {
+            return CGRect(origin: .zero, size: size)
+        }
+        let scale = min(size.width / imageSize.width, size.height / imageSize.height)
+        let width = imageSize.width * scale
+        let height = imageSize.height * scale
+        return CGRect(
+            x: (size.width - width) / 2,
+            y: (size.height - height) / 2,
+            width: width,
+            height: height
+        )
+    }
+
+    private func viewPoint(_ normalized: CGPoint, in rect: CGRect) -> CGPoint {
+        CGPoint(
+            x: rect.minX + normalized.x * rect.width,
+            y: rect.minY + (1 - normalized.y) * rect.height
+        )
     }
 }

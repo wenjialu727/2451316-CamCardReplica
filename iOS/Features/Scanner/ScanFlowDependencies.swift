@@ -50,4 +50,6 @@ struct ScanFlowDependencies {
     let cameraGateway: any CameraGateway
     let photoImporter: any PhotoImporting
     let isImportStubbed: Bool
+    let detector: any CardDetecting
+    let corrector: any CardCorrecting
 }

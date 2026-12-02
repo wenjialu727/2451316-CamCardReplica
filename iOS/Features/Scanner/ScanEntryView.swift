@@ -86,7 +86,11 @@ struct ScanEntryView: View {
         }
         .navigationDestination(isPresented: $isDraftPresented) {
             if let capturedImage {
-                ScanDraftView(image: capturedImage) {
+                ScanDraftView(
+                    image: capturedImage,
+                    detector: scanFlow.detector,
+                    corrector: scanFlow.corrector
+                ) {
                     isDraftPresented = false
                     self.capturedImage = nil
                 }

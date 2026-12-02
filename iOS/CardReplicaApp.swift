@@ -73,10 +73,26 @@ struct AppDependencies {
         let importer: any PhotoImporting = isImportStubbed
             ? StubPhotoImporter()
             : PhotosPickerImporter()
+
+        let detectionStubbed = args.contains("-uiTestDetectedQuad") || args.contains("-uiTestDetectionMiss")
+        let detector: any CardDetecting
+        if args.contains("-uiTestDetectionMiss") {
+            detector = StubCardDetector(quad: nil)
+        } else if args.contains("-uiTestDetectedQuad") {
+            detector = StubCardDetector(quad: .stubTilted)
+        } else {
+            detector = VisionCardDetector()
+        }
+        let corrector: any CardCorrecting = detectionStubbed
+            ? StubCardCorrector()
+            : VisionCardCorrector()
+
         return ScanFlowDependencies(
             cameraGateway: camera,
             photoImporter: importer,
-            isImportStubbed: isImportStubbed
+            isImportStubbed: isImportStubbed,
+            detector: detector,
+            corrector: corrector
         )
     }
 
