@@ -19,6 +19,9 @@ jobs:
           swift --version
           xcodebuild -version
 
+      - name: Lint Xcode project (plist syntax)
+        run: plutil -lint CardReplica.xcodeproj/project.pbxproj
+
       - name: SwiftPM build (CardCore + CardVision + Evaluator)
         run: swift build
 

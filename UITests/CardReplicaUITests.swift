@@ -21,7 +21,13 @@ final class CardReplicaUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: uiTimeout))
         XCTAssertTrue(app.buttons["scanEntry"].waitForExistence(timeout: uiTimeout))
-        XCTAssertTrue(app.buttons["emptyStateScanButton"].exists)
+        let emptyScan = app.descendants(matching: .any)
+            .matching(identifier: "emptyStateScanButton")
+            .firstMatch
+        XCTAssertTrue(
+            emptyScan.waitForExistence(timeout: uiTimeout),
+            "empty-state scan entry not found; hierarchy:\n\(app.debugDescription)"
+        )
     }
 
     // T02 — Enter the scanner placeholder from the card list and return.

@@ -6,13 +6,10 @@
 	objects = {
 /* Begin PBXBuildFile section */
 		2451316A0000000000000010 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000001; };
-		2451316A0000000000000011 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000002; };
 		2451316A0000000000000012 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000003; };
 		2451316A0000000000000013 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000004; };
-		2451316A0000000000000014 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000005; };
 		2451316A0000000000000015 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000006; };
 		2451316A0000000000000016 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000007; };
-		2451316A0000000000000017 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000008; };
 		2451316A0000000000000018 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000009; };
 		2451316A0000000000000019 = {isa = PBXBuildFile; fileRef = 2451316A000000000000000A; };
 		2451316A000000000000001A = {isa = PBXBuildFile; fileRef = 2451316A000000000000000B; };
@@ -23,8 +20,6 @@
 		2451316A0000000000000054 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000044; };
 		2451316A0000000000000055 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000045; };
 		2451316A0000000000000056 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000046; };
-		2451316A0000000000000057 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000047; };
-		2451316A0000000000000058 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000048; };
 		2451316A0000000000000059 = {isa = PBXBuildFile; fileRef = 2451316A0000000000000049; };
 		2451316A000000000000005A = {isa = PBXBuildFile; fileRef = 2451316A000000000000004A; };
 		2451316A000000000000005B = {isa = PBXBuildFile; fileRef = 2451316A000000000000004B; };
@@ -48,13 +43,10 @@
 
 /* Begin PBXFileReference section */
 		2451316A0000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/CardReplicaApp.swift"; sourceTree = "<group>"; };
-		2451316A0000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/CardHolderView.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/CardDetailView.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/ScanEntryView.swift"; sourceTree = "<group>"; };
-		2451316A0000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/BusinessCard.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/CardFieldValidation.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/CardSearch.swift"; sourceTree = "<group>"; };
-		2451316A0000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/CardRepository.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/MockCardFactory.swift"; sourceTree = "<group>"; };
 		2451316A000000000000000A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/CardHolderViewModel.swift"; sourceTree = "<group>"; };
 		2451316A000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/CardDetailViewModel.swift"; sourceTree = "<group>"; };
@@ -67,8 +59,6 @@
 		2451316A0000000000000044 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/ScanConfirmView.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000045 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/ScanConfirmViewModel.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000046 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/CardFieldExtractor.swift"; sourceTree = "<group>"; };
-		2451316A0000000000000047 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/JSONFileCardRepository.swift"; sourceTree = "<group>"; };
-		2451316A0000000000000048 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/CardImageStore.swift"; sourceTree = "<group>"; };
 		2451316A0000000000000049 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/CardCore/VCardBuilder.swift"; sourceTree = "<group>"; };
 		2451316A000000000000004A = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/QuadAdjustView.swift"; sourceTree = "<group>"; };
 		2451316A000000000000004B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iOS/CameraCaptureView.swift"; sourceTree = "<group>"; };

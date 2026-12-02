@@ -82,6 +82,18 @@ else:
     seed_sha = branch_sha(DEFAULT_REF)
     print("branch %s not found; branching from %s: %s" % (REF, DEFAULT_REF, seed_sha))
 
+def commit_tree(sha):
+    st, res = req("GET", API + "/git/commits/" + sha)
+    return (res or {}).get("tree", {}).get("sha") if st == 200 else None
+
+# No-op guard: the tree we would push is exactly local HEAD's tree.
+# If the target branch tip already has it, skip without creating a commit or ref.
+local_tree = git(["rev-parse", "HEAD^{tree}"]).stdout.decode("utf-8").strip()
+tip_tree = commit_tree(seed_sha) if seed_sha else None
+if tip_tree and tip_tree == local_tree:
+    print("tree unchanged, skip")
+    sys.exit(0)
+
 paths = git(["ls-files", "-z"]).stdout.decode("utf-8").split("\0")
 paths = [p for p in paths if p]
 print("files:", len(paths))

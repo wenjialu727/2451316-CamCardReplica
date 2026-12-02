@@ -33,6 +33,48 @@ print("FileRefs unwired (expected only product refs):", unwired)
 assert not unwired
 print("PBX consistency OK")
 
+# 3b) pbxproj structural checks (R1.2): separators, bracket balance, orphans
+def _line_of(fragment):
+    idx = text.find(fragment)
+    return text.count("\n", 0, idx) + 1 if idx >= 0 else "?"
+
+bad_sep = re.search(r"[0-9A-F]{24}[ \t]+[0-9A-F]{24}", text)
+assert bad_sep is None, (
+    "pbxproj missing separator near line %s: %r"
+    % (_line_of(bad_sep.group(0)) if bad_sep else "?", bad_sep.group(0) if bad_sep else "")
+)
+
+assert text.count("(") == text.count(")"), (
+    "pbxproj unbalanced parentheses: %d vs %d" % (text.count("("), text.count(")"))
+)
+assert text.count("{") == text.count("}"), (
+    "pbxproj unbalanced braces: %d vs %d" % (text.count("{"), text.count("}"))
+)
+
+buildfile_refs = re.findall(
+    r"([0-9A-F]{24}) = \{isa = PBXBuildFile; fileRef = ([0-9A-F]{24});", text
+)
+fileref_defs = set(re.findall(r"([0-9A-F]{24}) = \{isa = PBXFileReference", text))
+missing_refs = [(b, r) for b, r in buildfile_refs if r not in fileref_defs]
+assert not missing_refs, (
+    "PBXBuildFile points to undefined PBXFileReference: %s" % missing_refs
+)
+
+group_children = set()
+for m in re.finditer(r"children = \(([\s\S]*?)\);", text):
+    group_children |= set(re.findall(r"[0-9A-F]{24}", m.group(1)))
+product_refs = set(re.findall(r"productReference = ([0-9A-F]{24})", text))
+orphans = sorted(fileref_defs - group_children - product_refs)
+assert not orphans, (
+    "PBXFileReference not wired into any PBXGroup: %s"
+    % [(o, "line %s" % _line_of(o + " = {isa = PBXFileReference")) for o in orphans]
+)
+
+print(
+    "pbxproj structure OK | parens %d/%d | braces %d/%d | orphan refs: 0"
+    % (text.count("("), text.count(")"), text.count("{"), text.count("}"))
+)
+
 # 4) Light Swift sanity: brace/paren/bracket balance
 swift_files = []
 for dirpath, _, names in os.walk(root):

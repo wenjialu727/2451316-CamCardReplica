@@ -57,6 +57,7 @@ struct CardListView: View {
             } label: {
                 Text("扫描名片")
                     .fontWeight(.semibold)
+                    .accessibilityIdentifier("emptyStateScanButton")
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("emptyStateScanButton")
