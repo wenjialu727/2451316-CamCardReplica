@@ -47,19 +47,29 @@ final class CardReplicaUITests: XCTestCase {
     /// because SwiftUI menus do not always propagate accessibility identifiers.
     @MainActor
     private func tapMenuItem(_ app: XCUIApplication, identifier: String, label: String) {
-        for candidate in [app.buttons[label], app.menuItems[label]] {
-            if candidate.waitForExistence(timeout: 10) {
-                candidate.tap()
-                return
-            }
-        }
-        for candidate in [app.buttons[identifier], app.menuItems[identifier]] {
-            if candidate.waitForExistence(timeout: 3) {
-                candidate.tap()
+        // Identifier first. Neither a label-only query nor firstMatch is safe
+        // here: the presented menu can expose more than one element carrying the
+        // item title, and the toolbar Menu button itself may match as well. So
+        // scan every match and tap the one that is actually hittable.
+        for query in [app.buttons.matching(identifier: identifier),
+                      app.buttons.matching(identifier: label),
+                      app.menuItems.matching(identifier: label)] {
+            if query.firstMatch.waitForExistence(timeout: 5),
+               let target = hittableElement(in: query) {
+                target.tap()
                 return
             }
         }
         XCTFail("missing menu item \(identifier) / \(label)")
+    }
+
+    /// First existing and hittable element of a query, in hierarchy order.
+    @MainActor
+    private func hittableElement(in query: XCUIElementQuery) -> XCUIElement? {
+        for element in query.allElementsBoundByIndex where element.exists && element.isHittable {
+            return element
+        }
+        return nil
     }
 
     /// Opens the scanner entry from the toolbar "add" menu.
