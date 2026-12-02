@@ -3,39 +3,43 @@ import SwiftUI
 @main
 struct CardReplicaApp: App {
     @StateObject private var holderModel: CardHolderViewModel
+    private let scanFlow: ScanFlowDependencies
 
     init() {
         let dependencies = AppDependencies.makeDefault()
         _holderModel = StateObject(wrappedValue: dependencies.makeHolderModel())
+        scanFlow = dependencies.scanFlow
     }
 
     var body: some Scene {
         WindowGroup {
-            CardListView(model: holderModel)
+            CardListView(model: holderModel, scanFlow: scanFlow)
         }
     }
 }
 
 /// Composition root. Dependencies are constructed explicitly and injected into
-/// view models; no singletons or global mutable state are introduced.
+/// views; no singletons or global mutable state are introduced.
 struct AppDependencies {
     let repository: any CardRepository
     let imageStore: CardImageStore
     let clock: any Clock
     let identifier: any Identifier
+    let scanFlow: ScanFlowDependencies
 
     @MainActor
     func makeHolderModel() -> CardHolderViewModel {
         CardHolderViewModel(repository: repository)
     }
 
+    @MainActor
     static func makeDefault() -> AppDependencies {
         let directory = resolvedStoreDirectory()
         let imageStore = CardImageStore(
             directory: directory.appendingPathComponent("images", isDirectory: true)
         )
-        let repository: any CardRepository
         let args = ProcessInfo.processInfo.arguments
+        let repository: any CardRepository
         if args.contains("-uiTestSeededCards") {
             repository = InMemoryCardRepository(seed: MockCardFactory.previewCards())
         } else {
@@ -48,7 +52,31 @@ struct AppDependencies {
             repository: repository,
             imageStore: imageStore,
             clock: SystemClock(),
-            identifier: UUIDIdentifier()
+            identifier: UUIDIdentifier(),
+            scanFlow: makeScanFlow(args: args)
+        )
+    }
+
+    /// Launch arguments are parsed here and only here; views and view models
+    /// never read `ProcessInfo.arguments`.
+    @MainActor
+    private static func makeScanFlow(args: [String]) -> ScanFlowDependencies {
+        let camera: any CameraGateway
+        if args.contains("-uiTestFakeCamera") {
+            camera = StubCameraGateway(access: .authorized, isAvailable: true)
+        } else if args.contains("-uiTestCameraDenied") {
+            camera = StubCameraGateway(access: .denied, isAvailable: true)
+        } else {
+            camera = AVFoundationCameraGateway()
+        }
+        let isImportStubbed = args.contains("-uiTestStubImport")
+        let importer: any PhotoImporting = isImportStubbed
+            ? StubPhotoImporter()
+            : PhotosPickerImporter()
+        return ScanFlowDependencies(
+            cameraGateway: camera,
+            photoImporter: importer,
+            isImportStubbed: isImportStubbed
         )
     }
 

@@ -5,9 +5,11 @@ import SwiftUI
 /// the route.
 struct CardListView: View {
     @StateObject var model: CardHolderViewModel
+    let scanFlow: ScanFlowDependencies
 
-    init(model: CardHolderViewModel) {
+    init(model: CardHolderViewModel, scanFlow: ScanFlowDependencies) {
         _model = StateObject(wrappedValue: model)
+        self.scanFlow = scanFlow
     }
 
     var body: some View {
@@ -25,7 +27,7 @@ struct CardListView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink {
-                        ScannerPlaceholderView()
+                        ScanEntryView(scanFlow: scanFlow)
                     } label: {
                         Label("扫描名片", systemImage: "plus.viewfinder")
                     }
@@ -53,7 +55,7 @@ struct CardListView: View {
             Text("扫描或导入第一张名片，开始建立联系人")
         } actions: {
             NavigationLink {
-                ScannerPlaceholderView()
+                ScanEntryView(scanFlow: scanFlow)
             } label: {
                 Text("扫描名片")
                     .fontWeight(.semibold)
