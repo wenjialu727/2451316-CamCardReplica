@@ -271,7 +271,7 @@ public struct CardVisionService: Sendable {
         let extraction = CardFieldExtractor().extract(from: ocr)
         let structural: Set<FieldKey> = [.email, .mobile, .phone, .website, .address]
         let hits = structural.reduce(0) { count, key in
-            let matched = extraction.fields.contains { $0.key == key && !$0.value.isEmpty }
+            let matched = extraction.fields.contains { $0.key == key && !$0.text.isEmpty }
             return matched ? count + 1 : count
         }
         return (
