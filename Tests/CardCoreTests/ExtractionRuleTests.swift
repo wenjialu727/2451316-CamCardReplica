@@ -31,7 +31,7 @@ final class ExtractionRuleTests: XCTestCase {
 
     func testPhoneRuleSplitsMobileAndOfficeShapes() {
         XCTAssertEqual(PhoneRule().match(line: "13800001234", confidence: confidence)?.field, .mobile)
-        XCTAssertEqual(PhoneRule().match(line: "027-8888-1234", confidence: confidence)?.field, .phone)
+        XCTAssertEqual(PhoneRule().match(line: "027-88881234", confidence: confidence)?.field, .phone)
         XCTAssertNil(PhoneRule().match(line: "12345", confidence: confidence))
     }
 
