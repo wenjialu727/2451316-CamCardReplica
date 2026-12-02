@@ -31,6 +31,11 @@ let package = Package(
             name: "CardCoreTests",
             dependencies: ["CardCore"],
             path: "Tests/CardCoreTests"
+        ),
+        .testTarget(
+            name: "CardVisionTests",
+            dependencies: ["CardVision", "CardCore"],
+            path: "Tests/CardVisionTests"
         )
     ]
 )

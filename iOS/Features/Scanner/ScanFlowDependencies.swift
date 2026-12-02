@@ -4,6 +4,7 @@ import UIKit
 
 enum ScanFlowError: Error {
     case imageDecodeFailed
+    case ocrUnavailable
 }
 
 /// Loads a picked photo into a CGImage; stubbed in UI tests so import works
@@ -52,4 +53,5 @@ struct ScanFlowDependencies {
     let isImportStubbed: Bool
     let detector: any CardDetecting
     let corrector: any CardCorrecting
+    let recognizer: any TextRecognizing
 }

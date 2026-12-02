@@ -89,7 +89,8 @@ struct ScanEntryView: View {
                 ScanDraftView(
                     image: capturedImage,
                     detector: scanFlow.detector,
-                    corrector: scanFlow.corrector
+                    corrector: scanFlow.corrector,
+                    recognizer: scanFlow.recognizer
                 ) {
                     isDraftPresented = false
                     self.capturedImage = nil

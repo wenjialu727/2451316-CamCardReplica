@@ -1,23 +1,30 @@
 import SwiftUI
 
 /// Draft state after an image is captured or imported: detect the card quad,
-/// let the user adjust corners, then produce a corrected image.
+/// optionally adjust corners, correct the perspective, then recognize text.
+/// Nothing is persisted here.
 struct ScanDraftView: View {
     let image: SendableCGImage
     let detector: any CardDetecting
     let corrector: any CardCorrecting
+    let recognizer: any TextRecognizing
     let onRetake: () -> Void
 
     @State private var phase: Phase = .detecting
-    @State private var detectionToken = UUID()
+    @State private var taskToken = UUID()
     @State private var isAdjustPresented = false
     @State private var correctedImage: SendableCGImage?
+    @State private var ocrResult: OcrResult?
     @State private var isCorrectedPresented = false
 
     private enum Phase {
         case detecting
         case detected(NormalizedQuad)
         case missed
+        case correcting
+        case recognizing
+        case recognized(Int)
+        case ocrFailed
     }
 
     var body: some View {
@@ -48,7 +55,7 @@ struct ScanDraftView: View {
         }
         .navigationDestination(isPresented: $isCorrectedPresented) {
             if let correctedImage {
-                ScanCorrectedView(image: correctedImage) {
+                ScanCorrectedView(image: correctedImage, ocr: ocrResult) {
                     onRetake()
                 }
             }
@@ -97,13 +104,21 @@ struct ScanDraftView: View {
             return "已检测到名片区域"
         case .missed:
             return "未检测到名片区域"
+        case .correcting:
+            return "正在矫正…"
+        case .recognizing:
+            return "正在识别文字…"
+        case .recognized(let count):
+            return "已识别 \(count) 行文字"
+        case .ocrFailed:
+            return "文字识别失败，可重试"
         }
     }
 
     private var actions: some View {
         VStack(spacing: 12) {
             switch phase {
-            case .detecting:
+            case .detecting, .correcting, .recognizing, .recognized:
                 ProgressView()
                     .controlSize(.small)
             case .detected:
@@ -130,6 +145,12 @@ struct ScanDraftView: View {
                     .accessibilityIdentifier("confirmQuadButton")
                     .buttonStyle(.borderedProminent)
                 }
+            case .ocrFailed:
+                Button("重试识别") {
+                    retryOcr()
+                }
+                .accessibilityIdentifier("retryOcrButton")
+                .buttonStyle(.borderedProminent)
             }
             Button("重拍 / 重新选择") {
                 onRetake()
@@ -147,19 +168,47 @@ struct ScanDraftView: View {
 
     private func runDetection() async {
         let token = UUID()
-        detectionToken = token
+        taskToken = token
         let quad = await detector.detectQuad(in: image)
-        guard detectionToken == token else { return }
+        guard taskToken == token else { return }
         phase = quad.map { Phase.detected($0) } ?? .missed
     }
 
     private func confirm() {
         let quad = currentQuad
+        let token = UUID()
+        taskToken = token
+        phase = .correcting
         Task {
             let corrected = await corrector.correctedImage(image, quad: quad)
-            guard !Task.isCancelled else { return }
+            guard taskToken == token else { return }
+            phase = .recognizing
+            await recognize(corrected, token: token)
+        }
+    }
+
+    private func retryOcr() {
+        guard let corrected = correctedImage else { return }
+        let token = UUID()
+        taskToken = token
+        phase = .recognizing
+        Task {
+            await recognize(corrected, token: token)
+        }
+    }
+
+    private func recognize(_ corrected: SendableCGImage, token: UUID) async {
+        do {
+            let ocr = try await recognizer.recognizeText(in: corrected)
+            guard taskToken == token else { return }
             correctedImage = corrected
+            ocrResult = ocr
+            phase = .recognized(ocr.lines.count)
             isCorrectedPresented = true
+        } catch {
+            guard taskToken == token else { return }
+            correctedImage = corrected
+            phase = .ocrFailed
         }
     }
 

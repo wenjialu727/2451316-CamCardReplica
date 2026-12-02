@@ -87,12 +87,17 @@ struct AppDependencies {
             ? StubCardCorrector()
             : VisionCardCorrector()
 
+        let recognizer: any TextRecognizing = detectionStubbed
+            ? StubTextRecognizer()
+            : VisionTextRecognizer()
+
         return ScanFlowDependencies(
             cameraGateway: camera,
             photoImporter: importer,
             isImportStubbed: isImportStubbed,
             detector: detector,
-            corrector: corrector
+            corrector: corrector,
+            recognizer: recognizer
         )
     }
 
