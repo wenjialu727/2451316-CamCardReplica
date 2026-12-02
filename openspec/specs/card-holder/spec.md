@@ -24,11 +24,15 @@
 - **THEN** 显示空态提示与扫描入口，不显示任何名片条目
 
 ### Requirement: Scan entry
-名片夹 SHALL 提供扫描入口，点击进入扫描占位页（T02），且可从扫描占位页返回。R1 阶段扫描页仅展示「扫描功能在 R2 接入」占位文案，不实现采集、检测或 OCR。
+名片夹 SHALL 提供扫描入口，点击进入扫描入口页（提供相机拍摄与相册导入两个入口），且可从扫描入口页返回名片夹（T02）。
 
 #### Scenario: Enter scanner
 - **WHEN** 点击扫描入口
-- **THEN** 进入扫描占位页并可返回名片夹
+- **THEN** 进入扫描入口页，可选择相机或相册，并可返回名片夹
+
+#### Scenario: Cancel returns without residual state
+- **WHEN** 从扫描入口页或其后任一环节取消并返回名片夹
+- **THEN** 不残留草稿与识别中间态，名片夹状态与进入前一致（T20a）
 
 ### Requirement: Search
 名片夹 SHALL 支持按 name、company、jobTitle、department、mobile、phone、fax、email 搜索（T15）：大小写不敏感、去首尾空白、多词 AND 语义。搜索页 SHALL 展示搜索框、标签筛选胶囊与结果列表，并支持清除搜索文本与标签筛选。
@@ -81,10 +85,3 @@
 #### Scenario: Scan entry still reachable
 - **WHEN** 名片夹显示「+」菜单
 - **THEN** 「扫描名片」路径仍可进入扫描页，原有扫描工作流不受影响
-
-### Requirement: Search entry placeholder
-名片夹 SHALL 提供搜索入口，点击进入搜索占位页；查询逻辑在 R7 实现。
-
-#### Scenario: Enter search placeholder
-- **WHEN** 点击搜索入口
-- **THEN** 进入搜索占位页

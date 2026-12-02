@@ -539,4 +539,175 @@ final class CardReplicaUITests: XCTestCase {
 
         XCTAssertFalse(app.staticTexts["autoRotatedMarker"].exists)
     }
+
+    // MARK: - R11 recordable full journey
+
+    /// Captures a keep-alive screenshot so the recorded video has per-step
+    /// landmarks in the xcresult attachments.
+    @MainActor
+    private func attach(_ name: String, _ app: XCUIApplication) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    // R11 — One continuous, recordable end-to-end walkthrough of the real user
+    // path. Skipped in the normal suite; the dedicated CI recording step runs
+    // only this case with UI_RECORDING=1 (xcrun simctl io booted recordVideo)
+    // so the artifact is a single unbroken video for inspection / defense.
+    @MainActor
+    func testFullJourneyForRecording() throws {
+        guard ProcessInfo.processInfo.environment["UI_RECORDING"] == "1" else {
+            throw XCTSkip("recorded only in the dedicated CI step")
+        }
+        let app = launch(
+            arguments: ["-uiTestEmptyStore", "-uiTestStubImport", "-uiTestDetectedQuad"],
+            environment: ["UI_RECORDING": "1"]
+        )
+
+        // Step 01 — launch on an empty holder.
+        XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: uiTimeout))
+        attach("step-01-empty", app)
+        sleep(1)
+
+        // Step 02 — add menu → scan entry → stubbed import reaches the draft.
+        openAddMenu(app)
+        tapMenuItem(app, identifier: "scanEntry", label: "扫描名片")
+        XCTAssertTrue(app.buttons["captureButton"].waitForExistence(timeout: uiTimeout))
+        app.buttons["importButton"].tap()
+        XCTAssertTrue(app.staticTexts["draftNotice"].waitForExistence(timeout: uiTimeout))
+        attach("step-02-draft", app)
+        sleep(1)
+
+        // Step 03 — detected quad → corner adjust page → confirmation scene.
+        let detected = app.staticTexts
+            .matching(NSPredicate(format: "label == %@", "已检测到名片区域"))
+            .firstMatch
+        XCTAssertTrue(detected.waitForExistence(timeout: uiTimeout))
+        app.buttons["adjustQuadButton"].tap()
+        let handle = app.descendants(matching: .any)
+            .matching(identifier: "quadHandleTopLeft")
+            .firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: uiTimeout))
+        app.buttons["confirmQuadButton"].tap()
+        XCTAssertTrue(detected.waitForExistence(timeout: uiTimeout))
+        app.buttons["confirmQuadButton"].tap()
+        XCTAssertTrue(app.staticTexts["correctedNotice"].waitForExistence(timeout: uiTimeout))
+        attach("step-03-quad-adjust", app)
+        sleep(1)
+
+        // Step 04 — confirmation page: assert the three prefilled rows, then
+        // manually set the job title.
+        XCTAssertEqual(app.textFields["confirmField_name"].value as? String, "王建国")
+        XCTAssertEqual(app.textFields["confirmField_company"].value as? String, "华诚科技")
+        XCTAssertEqual(app.textFields["confirmField_mobile"].value as? String, "13800001234")
+        let jobTitle = app.textFields["confirmField_jobTitle"]
+        XCTAssertTrue(jobTitle.waitForExistence(timeout: uiTimeout))
+        jobTitle.tap()
+        app.typeText("CTO")
+        attach("step-04-confirm", app)
+        sleep(1)
+
+        // Step 05 — save returns to the holder with the corrected card.
+        app.buttons["confirmSave"].tap()
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
+        let row = app.descendants(matching: .any)
+            .matching(identifier: "cardRow_王建国")
+            .firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
+        let summary = app.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS %@", "CTO · 华诚科技"))
+            .firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: uiTimeout))
+        attach("step-05-saved", app)
+        sleep(1)
+
+        // Step 06 — detail page: assert mobile, add tag 客户, edit department R&D.
+        openDetail(app, name: "王建国")
+        XCTAssertTrue(app.staticTexts["detailField_mobile"].waitForExistence(timeout: uiTimeout))
+        let tagInput = app.textFields["tagInput"]
+        XCTAssertTrue(tagInput.waitForExistence(timeout: uiTimeout))
+        tagInput.tap()
+        app.typeText("客户")
+        app.buttons["addTagButton"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(identifier: "detailTag_客户")
+                .firstMatch
+                .waitForExistence(timeout: uiTimeout)
+        )
+        app.buttons["detailEditButton"].tap()
+        let department = app.textFields["editField_department"]
+        XCTAssertTrue(department.waitForExistence(timeout: uiTimeout))
+        department.tap()
+        app.typeText("R&D")
+        app.buttons["editSaveButton"].tap()
+        let departmentValue = app.staticTexts["detailField_department"]
+        XCTAssertTrue(departmentValue.waitForExistence(timeout: uiTimeout))
+        XCTAssertEqual(departmentValue.label, "R&D")
+        attach("step-06-detail-edit", app)
+        sleep(1)
+
+        // Step 07 — back to list → search: Sarah no hit, 王 hit, tag chip 客户 filters.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
+        app.buttons["searchEntry"].tap()
+        let searchField = app.textFields["searchField"]
+        XCTAssertTrue(searchField.waitForExistence(timeout: uiTimeout))
+        searchField.tap()
+        searchField.typeText("Sarah")
+        XCTAssertTrue(app.staticTexts["searchEmpty"].waitForExistence(timeout: uiTimeout))
+        app.buttons["clearSearchButton"].tap()
+        searchField.tap()
+        searchField.typeText("王")
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(identifier: "searchResult_王建国")
+                .firstMatch
+                .waitForExistence(timeout: uiTimeout)
+        )
+        let chip = app.buttons["tagChip_客户"]
+        XCTAssertTrue(chip.waitForExistence(timeout: uiTimeout))
+        chip.tap()
+        attach("step-07-search", app)
+        sleep(1)
+
+        // Step 08 — export sheet renders the VCard text for the single card.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
+        app.buttons["exportButton"].tap()
+        let count = app.staticTexts["exportCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: uiTimeout))
+        XCTAssertEqual(count.label, "共 1 张")
+        let text = app.descendants(matching: .any)
+            .matching(identifier: "exportText")
+            .firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(text.label.contains("FN:王建国"))
+        attach("step-08-export", app)
+        sleep(1)
+        app.buttons["exportCloseButton"].tap()
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
+
+        // Step 09 — delete from detail, holder returns to the empty state.
+        openDetail(app, name: "王建国")
+        app.buttons["detailDeleteButton"].tap()
+        let deleteConfirm = app.buttons["deleteConfirmButton"]
+        if deleteConfirm.waitForExistence(timeout: 5) {
+            deleteConfirm.tap()
+        } else {
+            app.alerts.buttons["删除"].tap()
+        }
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: uiTimeout))
+        XCTAssertFalse(
+            app.descendants(matching: .any)
+                .matching(identifier: "cardRow_王建国")
+                .firstMatch
+                .exists
+        )
+        attach("step-09-deleted", app)
+        sleep(1)
+    }
 }
