@@ -40,7 +40,9 @@ struct AppDependencies {
         )
         let args = ProcessInfo.processInfo.arguments
         let repository: any CardRepository
-        if args.contains("-uiTestSeededCards") {
+        if args.contains("-uiTestEmptyStore") {
+            repository = InMemoryCardRepository()
+        } else if args.contains("-uiTestSeededCards") {
             repository = InMemoryCardRepository(seed: MockCardFactory.previewCards())
         } else {
             repository = JSONCardRepository(
@@ -48,19 +50,33 @@ struct AppDependencies {
                 imageStore: imageStore
             )
         }
+        let clock: any Clock = SystemClock()
+        let identifier: any Identifier = UUIDIdentifier()
         return AppDependencies(
             repository: repository,
             imageStore: imageStore,
-            clock: SystemClock(),
-            identifier: UUIDIdentifier(),
-            scanFlow: makeScanFlow(args: args)
+            clock: clock,
+            identifier: identifier,
+            scanFlow: makeScanFlow(
+                args: args,
+                repository: repository,
+                imageStore: imageStore,
+                clock: clock,
+                identifier: identifier
+            )
         )
     }
 
     /// Launch arguments are parsed here and only here; views and view models
     /// never read `ProcessInfo.arguments`.
     @MainActor
-    private static func makeScanFlow(args: [String]) -> ScanFlowDependencies {
+    private static func makeScanFlow(
+        args: [String],
+        repository: any CardRepository,
+        imageStore: CardImageStore,
+        clock: any Clock,
+        identifier: any Identifier
+    ) -> ScanFlowDependencies {
         let camera: any CameraGateway
         if args.contains("-uiTestFakeCamera") {
             camera = StubCameraGateway(access: .authorized, isAvailable: true)
@@ -97,7 +113,12 @@ struct AppDependencies {
             isImportStubbed: isImportStubbed,
             detector: detector,
             corrector: corrector,
-            recognizer: recognizer
+            recognizer: recognizer,
+            extractor: CardFieldExtractor(),
+            repository: repository,
+            imageStore: imageStore,
+            clock: clock,
+            identifier: identifier
         )
     }
 

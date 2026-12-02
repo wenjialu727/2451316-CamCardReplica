@@ -5,6 +5,7 @@ import SwiftUI
 /// hand the image to the draft screen.
 struct ScanEntryView: View {
     let scanFlow: ScanFlowDependencies
+    let onSaved: () -> Void
 
     @State private var isCameraPresented = false
     @State private var isPickerPresented = false
@@ -88,13 +89,13 @@ struct ScanEntryView: View {
             if let capturedImage {
                 ScanDraftView(
                     image: capturedImage,
-                    detector: scanFlow.detector,
-                    corrector: scanFlow.corrector,
-                    recognizer: scanFlow.recognizer
-                ) {
-                    isDraftPresented = false
-                    self.capturedImage = nil
-                }
+                    scanFlow: scanFlow,
+                    onRetake: {
+                        isDraftPresented = false
+                        self.capturedImage = nil
+                    },
+                    onSaved: onSaved
+                )
             }
         }
     }

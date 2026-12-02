@@ -6,6 +6,7 @@ import SwiftUI
 struct CardListView: View {
     @StateObject var model: CardHolderViewModel
     let scanFlow: ScanFlowDependencies
+    @State private var isScanPresented = false
 
     init(model: CardHolderViewModel, scanFlow: ScanFlowDependencies) {
         _model = StateObject(wrappedValue: model)
@@ -26,8 +27,8 @@ struct CardListView: View {
             .navigationTitle("名片夹")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    NavigationLink {
-                        ScanEntryView(scanFlow: scanFlow)
+                    Button {
+                        isScanPresented = true
                     } label: {
                         Label("扫描名片", systemImage: "plus.viewfinder")
                     }
@@ -42,6 +43,12 @@ struct CardListView: View {
                     .accessibilityIdentifier("searchEntry")
                 }
             }
+            .navigationDestination(isPresented: $isScanPresented) {
+                ScanEntryView(scanFlow: scanFlow) {
+                    isScanPresented = false
+                    Task { await model.loadCards() }
+                }
+            }
             .onAppear {
                 Task { await model.loadCards() }
             }
@@ -54,8 +61,8 @@ struct CardListView: View {
         } description: {
             Text("扫描或导入第一张名片，开始建立联系人")
         } actions: {
-            NavigationLink {
-                ScanEntryView(scanFlow: scanFlow)
+            Button {
+                isScanPresented = true
             } label: {
                 Text("扫描名片")
                     .fontWeight(.semibold)

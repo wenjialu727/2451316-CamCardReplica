@@ -5,17 +5,17 @@ import SwiftUI
 /// Nothing is persisted here.
 struct ScanDraftView: View {
     let image: SendableCGImage
-    let detector: any CardDetecting
-    let corrector: any CardCorrecting
-    let recognizer: any TextRecognizing
+    let scanFlow: ScanFlowDependencies
     let onRetake: () -> Void
+    let onSaved: () -> Void
 
     @State private var phase: Phase = .detecting
     @State private var taskToken = UUID()
     @State private var isAdjustPresented = false
     @State private var correctedImage: SendableCGImage?
     @State private var ocrResult: OcrResult?
-    @State private var isCorrectedPresented = false
+    @State private var extractionResult: FieldExtractionResult?
+    @State private var isConfirmPresented = false
 
     private enum Phase {
         case detecting
@@ -53,11 +53,20 @@ struct ScanDraftView: View {
                 }
             )
         }
-        .navigationDestination(isPresented: $isCorrectedPresented) {
-            if let correctedImage {
-                ScanCorrectedView(image: correctedImage, ocr: ocrResult) {
-                    onRetake()
-                }
+        .navigationDestination(isPresented: $isConfirmPresented) {
+            if let correctedImage, let ocrResult, let extractionResult {
+                CardConfirmView(
+                    originalImage: image,
+                    correctedImage: correctedImage,
+                    ocr: ocrResult,
+                    extraction: extractionResult,
+                    repository: scanFlow.repository,
+                    imageStore: scanFlow.imageStore,
+                    clock: scanFlow.clock,
+                    identifier: scanFlow.identifier,
+                    onSaved: onSaved,
+                    onCancel: { isConfirmPresented = false }
+                )
             }
         }
     }
@@ -169,7 +178,7 @@ struct ScanDraftView: View {
     private func runDetection() async {
         let token = UUID()
         taskToken = token
-        let quad = await detector.detectQuad(in: image)
+        let quad = await scanFlow.detector.detectQuad(in: image)
         guard taskToken == token else { return }
         phase = quad.map { Phase.detected($0) } ?? .missed
     }
@@ -180,7 +189,7 @@ struct ScanDraftView: View {
         taskToken = token
         phase = .correcting
         Task {
-            let corrected = await corrector.correctedImage(image, quad: quad)
+            let corrected = await scanFlow.corrector.correctedImage(image, quad: quad)
             guard taskToken == token else { return }
             phase = .recognizing
             await recognize(corrected, token: token)
@@ -199,12 +208,13 @@ struct ScanDraftView: View {
 
     private func recognize(_ corrected: SendableCGImage, token: UUID) async {
         do {
-            let ocr = try await recognizer.recognizeText(in: corrected)
+            let ocr = try await scanFlow.recognizer.recognizeText(in: corrected)
             guard taskToken == token else { return }
             correctedImage = corrected
             ocrResult = ocr
+            extractionResult = scanFlow.extractor.extract(from: ocr)
             phase = .recognized(ocr.lines.count)
-            isCorrectedPresented = true
+            isConfirmPresented = true
         } catch {
             guard taskToken == token else { return }
             correctedImage = corrected

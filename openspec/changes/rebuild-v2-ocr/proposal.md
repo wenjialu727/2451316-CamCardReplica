@@ -7,7 +7,7 @@ R3 的矫正页只展示矫正图，文字识别尚未接入。R4 把 OCR 接进
 - 新增 `ScanRecognition.swift`：`TextRecognizing` 协议 + Vision 实现 + stub / failing 实现。
 - `ScanFlowDependencies` 增加 `recognizer`；组合根在检测 stub 模式下注入 `StubTextRecognizer`（不新增启动参数）。
 - `ScanDraftView` 增加「矫正中 / 识别中 / 识别失败可重试」三态；识别失败显式提示并可重试。
-- `ScanCorrectedView` 接收 `OcrResult?`，展示「已识别 N 行文字」与前 8 行原始文本。
+- 确认页接收 `OcrResult?`，展示「已识别 N 行文字」与前 8 行原始文本。
 - 新增 `Sources/CardVision/OcrImagePreparation.swift`（默认 `.none`，本批不接线）。
 - 新增 `CardVisionTests` 测试目标（2 个文件）。
 

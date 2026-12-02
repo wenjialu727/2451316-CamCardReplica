@@ -41,20 +41,45 @@ public final class ScanConfirmViewModel: ObservableObject {
 
     private var extraction: FieldExtractionResult
     private let repository: any CardRepository
+    private let clock: any Clock
+    private let identifier: any Identifier
 
     /// The raw OCR state (T07) kept reachable from the confirmation UI.
     public private(set) var ocr: OcrResult
 
-    public init(extraction: FieldExtractionResult, ocr: OcrResult, repository: any CardRepository) {
+    public init(
+        extraction: FieldExtractionResult,
+        ocr: OcrResult,
+        repository: any CardRepository,
+        clock: any Clock = SystemClock(),
+        identifier: any Identifier = UUIDIdentifier()
+    ) {
         self.extraction = extraction
         self.ocr = ocr
         self.repository = repository
+        self.clock = clock
+        self.identifier = identifier
         syncDraft(from: extraction.card)
     }
 
     /// Fields whose extraction confidence is low or that were dictionary-corrected.
     public var reviewFields: [ExtractedValue] {
         extraction.needsReview
+    }
+
+    /// Number of fields flagged for manual review (drives the review banner).
+    public var reviewCount: Int {
+        reviewFields.count
+    }
+
+    /// True when at least one field still needs the user's attention.
+    public var hasReview: Bool {
+        reviewCount > 0
+    }
+
+    /// The extraction provenance for a field, when it was recognized at all.
+    public func source(for key: FieldKey) -> ExtractedValue? {
+        extraction.fields.first { $0.field == key }
     }
 
     public var hasUnmatchedLines: Bool {
@@ -94,6 +119,7 @@ public final class ScanConfirmViewModel: ObservableObject {
         defer { isSaving = false }
 
         let card = BusinessCard(
+            id: identifier.newID(),
             name: Self.trimmed(draftName),
             company: Self.trimmed(draftCompany),
             jobTitle: Self.trimmed(draftJobTitle),
@@ -109,7 +135,8 @@ public final class ScanConfirmViewModel: ObservableObject {
             address: Self.trimmed(draftAddress),
             notes: Self.trimmed(draftNotes),
             originalImageFileName: originalImageFileName,
-            processedImageFileName: processedImageFileName
+            processedImageFileName: processedImageFileName,
+            createdAt: clock.now()
         )
         do {
             try await repository.save(card)
@@ -146,7 +173,7 @@ public final class ScanConfirmViewModel: ObservableObject {
         var writtenNames: [String] = []
         var imageWarning: String?
 
-        let originalCandidate = UUID().uuidString + ".png"
+        let originalCandidate = identifier.newID().uuidString + ".png"
         do {
             try imageStore.save(originalImage, name: originalCandidate)
             originalName = originalCandidate
@@ -157,7 +184,7 @@ public final class ScanConfirmViewModel: ObservableObject {
 
         var processedName: String?
         if let correctedImage {
-            let name = UUID().uuidString + ".png"
+            let name = identifier.newID().uuidString + ".png"
             do {
                 try imageStore.save(correctedImage, name: name)
                 processedName = name

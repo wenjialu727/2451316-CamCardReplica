@@ -25,6 +25,17 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["captureButton"].waitForExistence(timeout: uiTimeout))
     }
 
+    /// Stubbed import → confirm quad → confirmation page (T11/T12 prelude).
+    @MainActor
+    private func reachConfirmation(_ app: XCUIApplication) {
+        openScanEntry(app)
+        app.buttons["importButton"].tap()
+        let confirmQuad = app.buttons["confirmQuadButton"]
+        XCTAssertTrue(confirmQuad.waitForExistence(timeout: uiTimeout))
+        confirmQuad.tap()
+        XCTAssertTrue(app.staticTexts["correctedNotice"].waitForExistence(timeout: uiTimeout))
+    }
+
     // T01 — First launch shows the correct empty state and scan entry.
     @MainActor
     func testFirstLaunchShowsEmptyState() {
@@ -200,5 +211,48 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "quadOverlay").firstMatch.exists
         )
+    }
+
+    // T11 — The confirmation page prefills every field from the extraction and
+    // allows saving.
+    @MainActor
+    func testConfirmFieldsPrefillFromExtraction() {
+        let app = launch(arguments: ["-uiTestStubImport", "-uiTestDetectedQuad", "-uiTestEmptyStore"])
+        reachConfirmation(app)
+
+        let name = app.textFields["confirmField_name"]
+        XCTAssertTrue(name.waitForExistence(timeout: uiTimeout))
+        XCTAssertEqual(name.value as? String, "王建国")
+        XCTAssertEqual(app.textFields["confirmField_company"].value as? String, "华诚科技")
+        XCTAssertEqual(app.textFields["confirmField_mobile"].value as? String, "13800001234")
+
+        let save = app.buttons["confirmSave"]
+        XCTAssertTrue(save.exists)
+        XCTAssertTrue(save.isEnabled)
+    }
+
+    // T12 — A manual correction is persisted and the saved card appears in the
+    // holder immediately.
+    @MainActor
+    func testManualCorrectionAndSaveAppearsInHolder() {
+        let app = launch(arguments: ["-uiTestStubImport", "-uiTestDetectedQuad", "-uiTestEmptyStore"])
+        reachConfirmation(app)
+
+        let jobTitle = app.textFields["confirmField_jobTitle"]
+        XCTAssertTrue(jobTitle.waitForExistence(timeout: uiTimeout))
+        jobTitle.tap()
+        app.typeText("CTO")
+
+        app.buttons["confirmSave"].tap()
+
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
+        let summary = app.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS %@", "CTO · 华诚科技"))
+            .firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: uiTimeout))
+        let row = app.descendants(matching: .any)
+            .matching(identifier: "cardRow_王建国")
+            .firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
     }
 }

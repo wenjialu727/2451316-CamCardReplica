@@ -8,7 +8,7 @@
 
 ## 2. 界面
 - [x] 2.1 `ScanDraftView` 增加矫正中 / 识别中 / 识别失败三态与 `retryOcrButton`
-- [x] 2.2 `ScanCorrectedView` 接收 `OcrResult?`，展示行数与原始文本（`ocrRawText`）
+- [x] 2.2 确认页接收 `OcrResult?`，展示行数与原始文本（`ocrRawText`）
 
 ## 3. 预处理
 - [x] 3.1 新增 `Sources/CardVision/OcrImagePreparation.swift`（默认 `.none`，不接线）

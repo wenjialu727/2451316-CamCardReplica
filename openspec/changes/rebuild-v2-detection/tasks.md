@@ -12,7 +12,7 @@
 ## 3. 界面
 - [x] 3.1 `ScanDraftView` 检测状态机 + 四边形线框 + 动作按钮
 - [x] 3.2 新增 `QuadAdjustView`（四角手柄、重置、取消、确认）
-- [x] 3.3 新增 `ScanCorrectedView`
+- [x] 3.3 新增确认页
 
 ## 4. 接线
 - [x] 4.1 `ScanEntryView` 传递 detector / corrector

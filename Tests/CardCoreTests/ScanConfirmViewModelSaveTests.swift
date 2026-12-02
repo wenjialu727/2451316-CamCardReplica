@@ -106,4 +106,95 @@ final class ScanConfirmViewModelSaveTests: XCTestCase {
         XCTAssertNotNil(model.errorMessage)
         XCTAssertFalse(FileManager.default.fileExists(atPath: imageStore.directory.path))
     }
+
+    func testSaveUsesInjectedIdentifierAndClock() async throws {
+        let fixedID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+        let fixedDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let repository = InMemoryCardRepository()
+        let card = BusinessCard(name: "王建国", company: "华诚科技")
+        let extraction = FieldExtractionResult(
+            fields: [],
+            card: card,
+            unmatchedLines: [],
+            warnings: []
+        )
+        let model = ScanConfirmViewModel(
+            extraction: extraction,
+            ocr: OcrResult(lines: []),
+            repository: repository,
+            clock: FixedClock(fixedDate),
+            identifier: FixedIdentifier(fixedID)
+        )
+
+        let saved = await model.save()
+        XCTAssertTrue(saved)
+
+        let cards = try await repository.fetchAll()
+        XCTAssertEqual(cards.first?.id, fixedID)
+        XCTAssertEqual(cards.first?.createdAt, fixedDate)
+    }
+
+    func testSourceForReturnsProvenanceAndNilForMissingField() {
+        let jobTitle = ExtractedValue(
+            field: .jobTitle,
+            text: "CTO",
+            rawLine: "职位 CTO",
+            sourceLineIndex: 2,
+            confidence: 0.93,
+            corrected: false,
+            needsReview: false
+        )
+        let extraction = FieldExtractionResult(
+            fields: [jobTitle],
+            card: BusinessCard(jobTitle: "CTO"),
+            unmatchedLines: [],
+            warnings: []
+        )
+        let model = ScanConfirmViewModel(
+            extraction: extraction,
+            ocr: OcrResult(lines: []),
+            repository: InMemoryCardRepository()
+        )
+
+        XCTAssertEqual(model.source(for: .jobTitle)?.rawLine, "职位 CTO")
+        XCTAssertEqual(model.source(for: .jobTitle)?.confidence, 0.93)
+        XCTAssertNil(model.source(for: .fax))
+    }
+
+    func testReviewCountAndHasReviewTrackNeedsReviewFields() {
+        let fields = [
+            ExtractedValue(field: .name, text: "王建国", rawLine: "王建国",
+                           sourceLineIndex: 0, confidence: 0.9, corrected: false, needsReview: false),
+            ExtractedValue(field: .jobTitle, text: "技术总监", rawLine: "技术总脂",
+                           sourceLineIndex: 1, confidence: 0.6, corrected: true, needsReview: true),
+            ExtractedValue(field: .mobile, text: "13800001234", rawLine: "13800001234",
+                           sourceLineIndex: 2, confidence: 0.4, corrected: false, needsReview: true),
+        ]
+        let extraction = FieldExtractionResult(
+            fields: fields,
+            card: BusinessCard(name: "王建国"),
+            unmatchedLines: [],
+            warnings: []
+        )
+        let model = ScanConfirmViewModel(
+            extraction: extraction,
+            ocr: OcrResult(lines: []),
+            repository: InMemoryCardRepository()
+        )
+
+        XCTAssertEqual(model.reviewCount, 2)
+        XCTAssertTrue(model.hasReview)
+    }
+}
+
+private struct FixedClock: Clock {
+    let date: Date
+    init(_ date: Date) { self.date = date }
+    func now() -> Date { date }
+}
+
+private struct FixedIdentifier: Identifier {
+    let id: UUID
+    init(_ id: UUID) { self.id = id }
+    func newID() -> UUID { id }
 }
