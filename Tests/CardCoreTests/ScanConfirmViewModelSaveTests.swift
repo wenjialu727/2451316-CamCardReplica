@@ -79,7 +79,7 @@ final class ScanConfirmViewModelSaveTests: XCTestCase {
         let blockedFileURL = dir.appendingPathComponent("cards.json", isDirectory: true)
         try FileManager.default.createDirectory(at: blockedFileURL, withIntermediateDirectories: true)
         let imageStore = CardImageStore(directory: dir.appendingPathComponent("images", isDirectory: true))
-        let repository = JSONFileCardRepository(fileURL: blockedFileURL, imageStore: imageStore)
+        let repository = JSONCardRepository(fileURL: blockedFileURL, imageStore: imageStore)
         let model = makeSUT(repository: repository)
         let image = CardImageStoreTests.makeTestImage()
 
