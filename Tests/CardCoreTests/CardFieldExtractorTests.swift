@@ -20,7 +20,7 @@ final class CardFieldExtractorTests: XCTestCase {
     }
 
     private func field(_ result: FieldExtractionResult, _ key: FieldKey) -> String {
-        result.fields.first { $0.key == key }?.value ?? ""
+        result.fields.first { $0.key == key }?.text ?? ""
     }
 
     // MARK: - T08: structured extraction
@@ -195,7 +195,7 @@ final class CardFieldExtractorTests: XCTestCase {
             "华诚科技", "王建国", "手机 +86-138-0000-1111", "手机 +86-139-0000-2222",
         ]))
         let second = result.fields.first { $0.key == .mobile2 }
-        XCTAssertEqual(second?.sourceLine, "手机 +86-139-0000-2222")
+        XCTAssertEqual(second?.rawLine, "手机 +86-139-0000-2222")
     }
 
     // MARK: - Company vs job title (peer review R04)

@@ -53,7 +53,7 @@ public final class ScanConfirmViewModel: ObservableObject {
     }
 
     /// Fields whose extraction confidence is low or that were dictionary-corrected.
-    public var reviewFields: [ExtractedField] {
+    public var reviewFields: [ExtractedValue] {
         extraction.needsReview
     }
 

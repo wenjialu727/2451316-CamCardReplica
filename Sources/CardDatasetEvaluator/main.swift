@@ -87,8 +87,17 @@ private struct FieldStat: Codable {
 private struct Report: Codable {
     let date: String
     let summary: Summary
+    /// Fields written by the extractor whose text cannot be found in their
+    /// source OCR line and were not dictionary-corrected. Must be 0 (T09).
+    let fabricated: Int
+    let fabricatedCards: [FabricatedCard]
     let failures: [CardEvaluation]
     let perCard: [CardEvaluation]
+}
+
+private struct FabricatedCard: Codable {
+    let id: String
+    let fields: [String]
 }
 
 // MARK: - Normalization
@@ -134,6 +143,8 @@ private func main() throws {
     var extractionTotals: [String: (expected: Int, hit: Int)] = [:]
     var correctionCount = 0
     var cardsFlaggedForReview = 0
+    var fabricatedCount = 0
+    var fabricatedCards: [FabricatedCard] = []
     let extractor = CardFieldExtractor()
 
     for card in gt.cards {
@@ -162,6 +173,16 @@ private func main() throws {
         correctionCount += extraction.warnings.count
         if !extraction.needsReview.isEmpty {
             cardsFlaggedForReview += 1
+        }
+        // Fabrication check (T09): every uncorrected value must be traceable to
+        // its raw OCR line. Uses the extractor's own trace rule so phone
+        // separator rewrites are not counted as fabrication.
+        let fabricatedFields = extraction.fields
+            .filter { !$0.corrected && !Normalization.traceable($0.text, in: $0.rawLine) }
+            .map(\.field.rawValue)
+        fabricatedCount += fabricatedFields.count
+        if !fabricatedFields.isEmpty {
+            fabricatedCards.append(FabricatedCard(id: card.id, fields: fabricatedFields))
         }
         for key in FieldKey.allCases {
             let value = extraction.card[key]
@@ -269,6 +290,8 @@ private func main() throws {
     let report = Report(
         date: ISO8601DateFormatter().string(from: Date()),
         summary: summary,
+        fabricated: fabricatedCount,
+        fabricatedCards: fabricatedCards,
         failures: failures,
         perCard: perCard
     )

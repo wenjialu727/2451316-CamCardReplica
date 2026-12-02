@@ -113,6 +113,8 @@ def metrics(path, baseline=None, check=False, fail_on_c45=False):
           f"  ({ex['overallHit']}/{ex['overallExpected']})")
     print(f"flagged     {ex['cardsFlaggedForReview']}   corrections {ex['correctionCount']}")
     print(f"failures    {len(rep['failures'])}")
+    fabricated = rep.get("fabricated", 0)
+    print(f"fabricated  {fabricated}")
 
     c45 = next((c for c in rep["perCard"] if c["id"] == "C45"), None)
     ok = True
@@ -159,6 +161,11 @@ def metrics(path, baseline=None, check=False, fail_on_c45=False):
 
     if check:
         problems = []
+        fabricated = rep.get("fabricated", 0)
+        if fabricated:
+            problems.append(f"fabricated {fabricated} (expected 0)")
+            for entry in rep.get("fabricatedCards", []):
+                print(f"  fabricated {entry.get('id')}: {', '.join(entry.get('fields', []))}")
         if c45 is not None:
             turns = c45["appliedQuarterTurns"]
             verdict = "达标" if turns == EXPECTED_C45_TURNS else "未达标"
