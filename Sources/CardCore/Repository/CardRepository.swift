@@ -1,8 +1,7 @@
 import Foundation
 
 /// Data-access contract for business cards. Deterministic operations only;
-/// the UI layer never touches storage details. The W5 persistence
-/// implementation (T18) conforms to this same protocol.
+/// the UI layer never touches storage details.
 public protocol CardRepository: Sendable {
     func fetchAll() async throws -> [BusinessCard]
     func fetch(id: UUID) async throws -> BusinessCard?
@@ -18,8 +17,7 @@ public enum CardRepositoryError: Error, Equatable, Sendable {
 }
 
 /// Thread-safe in-memory repository (actor). Insertion order is preserved so
-/// list rendering is deterministic. Persistence lands in W5 behind the same
-/// protocol without touching the view models.
+/// list rendering is deterministic.
 public actor InMemoryCardRepository: CardRepository {
     private var storage: [UUID: BusinessCard] = [:]
     private var insertionOrder: [UUID] = []

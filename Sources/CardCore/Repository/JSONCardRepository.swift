@@ -3,7 +3,7 @@ import Foundation
 /// File-backed `CardRepository` (Feature 9, T18). Persists `[BusinessCard]`
 /// as Codable JSON with atomic writes, and optionally owns the card-image
 /// lifecycle through a `CardImageStore`.
-public actor JSONFileCardRepository: CardRepository {
+public actor JSONCardRepository: CardRepository {
     private var storage: [UUID: BusinessCard] = [:]
     private var insertionOrder: [UUID] = []
     private let fileURL: URL
@@ -16,13 +16,7 @@ public actor JSONFileCardRepository: CardRepository {
             at: fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        if let data = try? Data(contentsOf: fileURL),
-           let cards = try? JSONDecoder().decode([BusinessCard].self, from: data) {
-            for card in cards {
-                storage[card.id] = card
-                insertionOrder.append(card.id)
-            }
-        }
+        load()
     }
 
     public func fetchAll() async throws -> [BusinessCard] {
@@ -90,6 +84,22 @@ public actor JSONFileCardRepository: CardRepository {
         }
         try persist(storage: candidateStorage, insertionOrder: insertionOrder)
         storage = candidateStorage
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        do {
+            let cards = try JSONDecoder().decode([BusinessCard].self, from: data)
+            for card in cards {
+                storage[card.id] = card
+                insertionOrder.append(card.id)
+            }
+        } catch {
+            // Corrupt store: back the damaged file aside and fall back to an
+            // empty store so the app can still launch and save new cards.
+            let backupURL = fileURL.appendingPathExtension("corrupted")
+            try? FileManager.default.moveItem(at: fileURL, to: backupURL)
+        }
     }
 
     private func persist(storage: [UUID: BusinessCard], insertionOrder: [UUID]) throws {

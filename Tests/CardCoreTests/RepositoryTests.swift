@@ -2,11 +2,11 @@ import Foundation
 import XCTest
 @testable import CardCore
 
-final class JSONFileCardRepositoryTests: XCTestCase {
+final class RepositoryTests: XCTestCase {
 
     private func tempFileURL() throws -> URL {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("JSONFileCardRepositoryTests-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("RepositoryTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("cards.json")
     }
@@ -17,49 +17,45 @@ final class JSONFileCardRepositoryTests: XCTestCase {
         let second = TestSupport.card(name: "乙")
 
         do {
-            let repo = JSONFileCardRepository(fileURL: url)
+            let repo = JSONCardRepository(fileURL: url)
             try await repo.save(first)
             try await repo.save(second)
         }
 
-        let reloaded = JSONFileCardRepository(fileURL: url)
+        let reloaded = JSONCardRepository(fileURL: url)
         let all = try await reloaded.fetchAll()
         XCTAssertEqual(all.map(\.name), ["甲", "乙"])
         XCTAssertEqual(all.map(\.id), [first.id, second.id])
     }
 
-    func testSaveReplacesExistingCardById() async throws {
+    func testFetchById() async throws {
         let url = try tempFileURL()
-        let card = TestSupport.card(name: "旧名字")
-        let repo = JSONFileCardRepository(fileURL: url)
+        let card = TestSupport.card()
+        let repo = JSONCardRepository(fileURL: url)
         try await repo.save(card)
 
-        var updated = card
-        updated.name = "新名字"
-        try await repo.save(updated)
-
-        let reloaded = JSONFileCardRepository(fileURL: url)
-        let all = try await reloaded.fetchAll()
-        XCTAssertEqual(all.count, 1)
-        XCTAssertEqual(all.first?.name, "新名字")
+        let found = try await repo.fetch(id: card.id)
+        XCTAssertEqual(found, card)
+        let missing = try await repo.fetch(id: UUID())
+        XCTAssertNil(missing)
     }
 
     func testDeleteRemovesCard() async throws {
         let url = try tempFileURL()
         let card = TestSupport.card()
-        let repo = JSONFileCardRepository(fileURL: url)
+        let repo = JSONCardRepository(fileURL: url)
         try await repo.save(card)
         try await repo.delete(id: card.id)
 
         let remaining = try await repo.fetchAll()
         XCTAssertTrue(remaining.isEmpty)
-        let reloaded = JSONFileCardRepository(fileURL: url)
+        let reloaded = JSONCardRepository(fileURL: url)
         let reloadedCards = try await reloaded.fetchAll()
         XCTAssertTrue(reloadedCards.isEmpty)
     }
 
     func testDeleteUnknownThrowsNotFound() async throws {
-        let repo = JSONFileCardRepository(fileURL: try tempFileURL())
+        let repo = JSONCardRepository(fileURL: try tempFileURL())
         let missing = UUID()
         do {
             try await repo.delete(id: missing)
@@ -71,7 +67,7 @@ final class JSONFileCardRepositoryTests: XCTestCase {
 
     func testSearchAndTagFilters() async throws {
         let url = try tempFileURL()
-        let repo = JSONFileCardRepository(fileURL: url)
+        let repo = JSONCardRepository(fileURL: url)
         try await repo.save(TestSupport.card(name: "王建国", company: "华诚科技", tags: ["客户"]))
         try await repo.save(TestSupport.card(name: "李芳", company: "晨光信息", tags: ["会议"]))
 
@@ -82,17 +78,58 @@ final class JSONFileCardRepositoryTests: XCTestCase {
         XCTAssertEqual(tagged.map(\.name), ["王建国"])
     }
 
-    func testCorruptFileFallsBackToEmpty() async throws {
+    func testCorruptFileFallsBackToEmptyAndIsBackedAside() async throws {
         let url = try tempFileURL()
         try Data("not valid json".utf8).write(to: url)
-        let repo = JSONFileCardRepository(fileURL: url)
+        let repo = JSONCardRepository(fileURL: url)
         let cards = try await repo.fetchAll()
         XCTAssertTrue(cards.isEmpty)
+
+        let backupURL = url.appendingPathExtension("corrupted")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: backupURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    func testLegacyJSONWithoutSecondPhoneSlotsDecodes() async throws {
+        let url = try tempFileURL()
+        let legacyJSON = """
+        [
+          {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "name": "旧格式",
+            "company": "旧公司",
+            "jobTitle": "旧职位",
+            "department": "旧部门",
+            "mobile": "13800000000",
+            "phone": "021-00000000",
+            "fax": "",
+            "email": "old@example.com",
+            "email2": "",
+            "website": "",
+            "address": "",
+            "tags": ["旧"],
+            "notes": "",
+            "createdAt": 0
+          }
+        ]
+        """
+        try Data(legacyJSON.utf8).write(to: url)
+
+        let repo = JSONCardRepository(fileURL: url)
+        let cards = try await repo.fetchAll()
+        XCTAssertEqual(cards.count, 1)
+        let card = cards.first
+        XCTAssertEqual(card?.name, "旧格式")
+        XCTAssertEqual(card?.company, "旧公司")
+        XCTAssertEqual(card?.mobile, "13800000000")
+        XCTAssertEqual(card?.mobile2, "")
+        XCTAssertEqual(card?.phone2, "")
+        XCTAssertEqual(card?.tags, ["旧"])
     }
 
     func testDeleteAlsoRemovesReferencedImages() async throws {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("JSONFileCardRepositoryImages-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("RepositoryTestsImages-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let fileURL = dir.appendingPathComponent("cards.json")
         let imageStore = CardImageStore(directory: dir.appendingPathComponent("images", isDirectory: true))
@@ -103,7 +140,7 @@ final class JSONFileCardRepositoryTests: XCTestCase {
         try imageStore.save(CardImageStoreTests.makeTestImage(), name: "original.png")
         try imageStore.save(CardImageStoreTests.makeTestImage(), name: "processed.png")
 
-        let repo = JSONFileCardRepository(fileURL: fileURL, imageStore: imageStore)
+        let repo = JSONCardRepository(fileURL: fileURL, imageStore: imageStore)
         try await repo.save(card)
         try await repo.delete(id: card.id)
 
@@ -111,16 +148,16 @@ final class JSONFileCardRepositoryTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: imageStore.url(for: "processed.png").path))
     }
 
-    // MARK: - Transactional writes (peer review A3)
+    // MARK: - Transactional writes
 
     /// Makes the store path itself a directory, so every JSON write throws.
-    private func repositoryWithUnwritableStore() throws -> JSONFileCardRepository {
+    private func repositoryWithUnwritableStore() throws -> JSONCardRepository {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("JSONFileCardRepositoryFailing-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("RepositoryTestsFailing-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let fileURL = dir.appendingPathComponent("cards.json", isDirectory: true)
         try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: true)
-        return JSONFileCardRepository(fileURL: fileURL)
+        return JSONCardRepository(fileURL: fileURL)
     }
 
     func testSaveFailureLeavesMemoryUnchanged() async throws {
@@ -143,7 +180,7 @@ final class JSONFileCardRepositoryTests: XCTestCase {
     func testUpdateFailureKeepsPreviousValue() async throws {
         let url = try tempFileURL()
         let card = TestSupport.card(name: "原名")
-        let repo = JSONFileCardRepository(fileURL: url)
+        let repo = JSONCardRepository(fileURL: url)
         try await repo.save(card)
 
         // Turn the store path into a directory so the next write throws.
@@ -166,7 +203,7 @@ final class JSONFileCardRepositoryTests: XCTestCase {
     func testDeleteFailureKeepsCardInMemory() async throws {
         let url = try tempFileURL()
         let card = TestSupport.card(name: "留守")
-        let repo = JSONFileCardRepository(fileURL: url)
+        let repo = JSONCardRepository(fileURL: url)
         try await repo.save(card)
 
         try FileManager.default.removeItem(at: url)
