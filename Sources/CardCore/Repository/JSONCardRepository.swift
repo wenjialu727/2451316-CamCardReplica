@@ -4,8 +4,8 @@ import Foundation
 /// as Codable JSON with atomic writes, and optionally owns the card-image
 /// lifecycle through a `CardImageStore`.
 public actor JSONCardRepository: CardRepository {
-    private var storage: [UUID: BusinessCard] = [:]
-    private var insertionOrder: [UUID] = []
+    private var storage: [UUID: BusinessCard]
+    private var insertionOrder: [UUID]
     private let fileURL: URL
     private let imageStore: CardImageStore?
 
@@ -16,7 +16,9 @@ public actor JSONCardRepository: CardRepository {
             at: fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        load()
+        let snapshot = Self.loadSnapshot(from: fileURL)
+        self.storage = snapshot.storage
+        self.insertionOrder = snapshot.order
     }
 
     public func fetchAll() async throws -> [BusinessCard] {
@@ -86,20 +88,28 @@ public actor JSONCardRepository: CardRepository {
         storage = candidateStorage
     }
 
-    private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
+    /// Pure, non-isolated snapshot loader: reads the store file and returns the
+    /// decoded cards plus their insertion order. Never touches `self`, so it can
+    /// be called from the (non-isolated) initializer of the actor.
+    private static func loadSnapshot(
+        from url: URL
+    ) -> (storage: [UUID: BusinessCard], order: [UUID]) {
+        var storage: [UUID: BusinessCard] = [:]
+        var order: [UUID] = []
+        guard let data = try? Data(contentsOf: url) else { return (storage, order) }
         do {
             let cards = try JSONDecoder().decode([BusinessCard].self, from: data)
             for card in cards {
                 storage[card.id] = card
-                insertionOrder.append(card.id)
+                order.append(card.id)
             }
         } catch {
             // Corrupt store: back the damaged file aside and fall back to an
             // empty store so the app can still launch and save new cards.
-            let backupURL = fileURL.appendingPathExtension("corrupted")
-            try? FileManager.default.moveItem(at: fileURL, to: backupURL)
+            let backupURL = url.appendingPathExtension("corrupted")
+            try? FileManager.default.moveItem(at: url, to: backupURL)
         }
+        return (storage, order)
     }
 
     private func persist(storage: [UUID: BusinessCard], insertionOrder: [UUID]) throws {
