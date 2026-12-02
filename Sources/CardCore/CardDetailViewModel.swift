@@ -36,6 +36,11 @@ public final class CardDetailViewModel: ObservableObject {
     public var displayName: String { card.displayName }
     public var summaryLine: String { card.summaryLine }
 
+    /// Same guard as the confirmation page: an all-empty card is a user error.
+    public var canSaveDraft: Bool {
+        !Self.trimmed(draftName).isEmpty || !Self.trimmed(draftCompany).isEmpty
+    }
+
     public var sortedTags: [String] {
         card.tags.sorted()
     }
@@ -60,6 +65,10 @@ public final class CardDetailViewModel: ObservableObject {
     /// when the repository rejects the write.
     @discardableResult
     public func saveDraft() async -> Bool {
+        guard canSaveDraft else {
+            errorMessage = "姓名与公司不能同时为空"
+            return false
+        }
         var updated = card
         updated.name = Self.trimmed(draftName)
         updated.company = Self.trimmed(draftCompany)

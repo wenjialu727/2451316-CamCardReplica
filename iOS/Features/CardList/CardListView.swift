@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Card list home (Feature 1 / T01): empty state, list, scan entry and search
-/// entry. Query logic is intentionally deferred to R7; this batch only wires
-/// the route.
+/// Card list home (Feature 1 / T01): empty state, list, scan entry, search
+/// entry, and row navigation into card detail (T13).
 struct CardListView: View {
     @StateObject var model: CardHolderViewModel
     let scanFlow: ScanFlowDependencies
     @State private var isScanPresented = false
+    @State private var selectedCard: BusinessCard?
 
     init(model: CardHolderViewModel, scanFlow: ScanFlowDependencies) {
         _model = StateObject(wrappedValue: model)
@@ -36,7 +36,7 @@ struct CardListView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink {
-                        SearchPlaceholderView()
+                        CardSearchView(model: model)
                     } label: {
                         Label("搜索", systemImage: "magnifyingglass")
                     }
@@ -48,6 +48,19 @@ struct CardListView: View {
                     isScanPresented = false
                     Task { await model.loadCards() }
                 }
+            }
+            .navigationDestination(item: $selectedCard) { card in
+                CardDetailView(
+                    card: card,
+                    repository: scanFlow.repository,
+                    onDeleted: {
+                        selectedCard = nil
+                        Task { await model.loadCards() }
+                    },
+                    onChanged: {
+                        Task { await model.loadCards() }
+                    }
+                )
             }
             .onAppear {
                 Task { await model.loadCards() }
@@ -75,8 +88,13 @@ struct CardListView: View {
 
     private var cardList: some View {
         List(model.filteredCards) { card in
-            CardListRow(card: card)
-                .accessibilityIdentifier("cardRow_\(card.displayName)")
+            Button {
+                selectedCard = card
+            } label: {
+                CardListRow(card: card)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("cardRow_\(card.displayName)")
         }
     }
 }

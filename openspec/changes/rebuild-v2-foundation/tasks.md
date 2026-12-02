@@ -15,7 +15,7 @@
 ## 3. UI 骨架
 - [x] 3.1 新增 iOS/Features/CardList/CardListView（空态、列表、扫描入口、搜索入口）
 - [x] 3.2 新增 iOS/Features/Scanner/ScannerPlaceholderView（显示「扫描功能在 R2 接入」）
-- [x] 3.3 新增 iOS/Features/Search/SearchPlaceholderView
+- [x] 3.3 新增 iOS/Features/Search 搜索占位页
 - [x] 3.4 更新 CardReplicaApp 以 CardListView 为根视图
 - [x] 3.5 删除旧 iOS/CardHolderView.swift
 

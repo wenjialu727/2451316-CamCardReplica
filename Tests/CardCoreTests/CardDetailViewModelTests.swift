@@ -100,6 +100,32 @@ final class CardDetailViewModelTests: XCTestCase {
         XCTAssertNotNil(sut.errorMessage)
         XCTAssertTrue(sut.isEditing)
     }
+
+    func testCanSaveDraftRejectsEmptyCard() async {
+        let (sut, repo, card) = makeSUT()
+        sut.beginEditing()
+        sut.draftName = "   "
+        sut.draftCompany = ""
+        XCTAssertFalse(sut.canSaveDraft)
+
+        let saved = await sut.saveDraft()
+
+        XCTAssertFalse(saved)
+        XCTAssertNotNil(sut.errorMessage)
+        let stored = try? await repo.fetch(id: card.id)
+        XCTAssertEqual(stored?.name, card.name)
+    }
+
+    func testCanSaveDraftAllowsCompanyOnly() async {
+        let (sut, _, _) = makeSUT()
+        sut.beginEditing()
+        sut.draftName = ""
+        XCTAssertTrue(sut.canSaveDraft)
+
+        let saved = await sut.saveDraft()
+
+        XCTAssertTrue(saved)
+    }
 }
 
 /// Repository that always fails, for error-path coverage.

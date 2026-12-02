@@ -36,6 +36,17 @@ final class CardReplicaUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["correctedNotice"].waitForExistence(timeout: uiTimeout))
     }
 
+    /// Taps a holder row and waits for the detail page (T13 prelude).
+    @MainActor
+    private func openDetail(_ app: XCUIApplication, name: String) {
+        let row = app.descendants(matching: .any)
+            .matching(identifier: "cardRow_\(name)")
+            .firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: uiTimeout), "missing cardRow_\(name)")
+        row.tap()
+        XCTAssertTrue(app.staticTexts["detailField_name"].waitForExistence(timeout: uiTimeout))
+    }
+
     // T01 — First launch shows the correct empty state and scan entry.
     @MainActor
     func testFirstLaunchShowsEmptyState() {
@@ -254,5 +265,132 @@ final class CardReplicaUITests: XCTestCase {
             .matching(identifier: "cardRow_王建国")
             .firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: uiTimeout))
+    }
+
+    // T13 — The detail page shows every field of the seeded card.
+    @MainActor
+    func testDetailShowsAllFields() {
+        let app = launch(seeded: true)
+        openDetail(app, name: "王建国")
+
+        XCTAssertEqual(app.staticTexts["detailField_name"].label, "王建国")
+        XCTAssertEqual(app.staticTexts["detailField_company"].label, "华诚科技")
+        XCTAssertEqual(app.staticTexts["detailField_jobTitle"].label, "技术总监")
+        XCTAssertEqual(app.staticTexts["detailField_mobile"].label, "+86-138-0000-1234")
+        XCTAssertEqual(
+            app.staticTexts["detailField_email"].label,
+            "wang.jianguo@huacheng-tech.example.com"
+        )
+        XCTAssertEqual(
+            app.staticTexts["detailField_address"].label,
+            "上海市浦东新区世纪大道1000号"
+        )
+        XCTAssertEqual(
+            app.staticTexts["detailField_notes"].label,
+            "2026 移动计算会议认识"
+        )
+    }
+
+    // T14 — A manual edit is persisted and still there after reopening.
+    @MainActor
+    func testEditPersistsAndReopens() {
+        let app = launch(seeded: true)
+        openDetail(app, name: "王建国")
+
+        app.buttons["detailEditButton"].tap()
+        let department = app.textFields["editField_department"]
+        XCTAssertTrue(department.waitForExistence(timeout: uiTimeout))
+        department.tap()
+        app.typeText("R&D")
+        app.buttons["editSaveButton"].tap()
+
+        let departmentValue = app.staticTexts["detailField_department"]
+        XCTAssertTrue(departmentValue.waitForExistence(timeout: uiTimeout))
+        XCTAssertEqual(departmentValue.label, "R&D")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openDetail(app, name: "王建国")
+        XCTAssertEqual(app.staticTexts["detailField_department"].label, "R&D")
+    }
+
+    // T15 — Search matches by company and by name.
+    @MainActor
+    func testSearchFindsByNameAndCompany() {
+        let app = launch(seeded: true)
+        app.buttons["searchEntry"].tap()
+
+        let field = app.textFields["searchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: uiTimeout))
+        field.tap()
+        field.typeText("Bluepeak")
+
+        let sarah = app.descendants(matching: .any)
+            .matching(identifier: "searchResult_Sarah Johnson")
+            .firstMatch
+        XCTAssertTrue(sarah.waitForExistence(timeout: uiTimeout))
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "searchResult_王建国").firstMatch.exists
+        )
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "cardRow_王建国").firstMatch.exists
+        )
+
+        app.buttons["clearSearchButton"].tap()
+        field.tap()
+        field.typeText("Sarah")
+        XCTAssertTrue(sarah.waitForExistence(timeout: uiTimeout))
+    }
+
+    // T16 — A tag chip filters the result list, tapping again clears it.
+    @MainActor
+    func testTagChipFiltersList() {
+        let app = launch(seeded: true)
+        app.buttons["searchEntry"].tap()
+
+        let chip = app.buttons["tagChip_客户"]
+        XCTAssertTrue(chip.waitForExistence(timeout: uiTimeout))
+        chip.tap()
+
+        let wang = app.descendants(matching: .any)
+            .matching(identifier: "searchResult_王建国")
+            .firstMatch
+        XCTAssertTrue(wang.waitForExistence(timeout: uiTimeout))
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "searchResult_罗敏").firstMatch.exists
+        )
+
+        chip.tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(identifier: "searchResult_罗敏")
+                .firstMatch
+                .waitForExistence(timeout: uiTimeout)
+        )
+    }
+
+    // T17 — Deleting from the detail page removes the card from the holder.
+    @MainActor
+    func testDeleteRemovesCardFromHolder() {
+        let app = launch(seeded: true)
+        openDetail(app, name: "罗敏")
+
+        app.buttons["detailDeleteButton"].tap()
+        let confirm = app.buttons["deleteConfirmButton"]
+        if confirm.waitForExistence(timeout: 5) {
+            confirm.tap()
+        } else {
+            app.alerts.buttons["删除"].tap()
+        }
+
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "cardRow_罗敏").firstMatch.exists
+        )
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(identifier: "cardRow_王建国")
+                .firstMatch
+                .waitForExistence(timeout: uiTimeout)
+        )
     }
 }
