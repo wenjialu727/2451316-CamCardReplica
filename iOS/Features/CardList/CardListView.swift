@@ -62,7 +62,6 @@ struct CardListView: View {
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("emptyStateScanButton")
         }
-        .accessibilityIdentifier("holderEmptyState")
     }
 
     private var cardList: some View {
