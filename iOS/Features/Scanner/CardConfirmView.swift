@@ -8,6 +8,7 @@ struct CardConfirmView: View {
     let originalImage: SendableCGImage
     let correctedImage: SendableCGImage
     let imageStore: CardImageStore
+    let autoRotatedDegrees: Int
     let onSaved: () -> Void
     let onCancel: () -> Void
 
@@ -25,12 +26,14 @@ struct CardConfirmView: View {
         imageStore: CardImageStore,
         clock: any Clock,
         identifier: any Identifier,
+        autoRotatedDegrees: Int,
         onSaved: @escaping () -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.originalImage = originalImage
         self.correctedImage = correctedImage
         self.imageStore = imageStore
+        self.autoRotatedDegrees = autoRotatedDegrees
         self.onSaved = onSaved
         self.onCancel = onCancel
         self.extractedFieldCount = extraction.fields.count
@@ -56,6 +59,12 @@ struct CardConfirmView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .frame(maxWidth: .infinity)
                 correctedNotice
+                if autoRotatedDegrees % 360 != 0 {
+                    Text("已自动旋转 \(autoRotatedDegrees)°")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("autoRotatedMarker")
+                }
                 Button("重拍 / 重新选择") {
                     onCancel()
                 }

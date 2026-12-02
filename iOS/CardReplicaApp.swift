@@ -107,6 +107,15 @@ struct AppDependencies {
             ? StubTextRecognizer()
             : VisionTextRecognizer()
 
+        let orientationDetector: any OrientationDetecting
+        if args.contains("-uiTestOrientationRotated") {
+            orientationDetector = StubOrientationDetector(degrees: 90)
+        } else if detectionStubbed {
+            orientationDetector = StubOrientationDetector()
+        } else {
+            orientationDetector = VisionOrientationDetector()
+        }
+
         return ScanFlowDependencies(
             cameraGateway: camera,
             photoImporter: importer,
@@ -114,6 +123,7 @@ struct AppDependencies {
             detector: detector,
             corrector: corrector,
             recognizer: recognizer,
+            orientationDetector: orientationDetector,
             extractor: CardFieldExtractor(),
             repository: repository,
             imageStore: imageStore,

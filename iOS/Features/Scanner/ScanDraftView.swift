@@ -15,6 +15,7 @@ struct ScanDraftView: View {
     @State private var correctedImage: SendableCGImage?
     @State private var ocrResult: OcrResult?
     @State private var extractionResult: FieldExtractionResult?
+    @State private var autoRotatedDegrees = 0
     @State private var isConfirmPresented = false
 
     private enum Phase {
@@ -64,6 +65,7 @@ struct ScanDraftView: View {
                     imageStore: scanFlow.imageStore,
                     clock: scanFlow.clock,
                     identifier: scanFlow.identifier,
+                    autoRotatedDegrees: autoRotatedDegrees,
                     onSaved: onSaved,
                     onCancel: { isConfirmPresented = false }
                 )
@@ -207,19 +209,41 @@ struct ScanDraftView: View {
     }
 
     private func recognize(_ corrected: SendableCGImage, token: UUID) async {
+        let prepared = prepareOrientation(corrected)
         do {
-            let ocr = try await scanFlow.recognizer.recognizeText(in: corrected)
+            let ocr = try await scanFlow.recognizer.recognizeText(in: prepared.image)
             guard taskToken == token else { return }
-            correctedImage = corrected
+            correctedImage = prepared.image
             ocrResult = ocr
             extractionResult = scanFlow.extractor.extract(from: ocr)
+            autoRotatedDegrees = prepared.degrees
             phase = .recognized(ocr.lines.count)
             isConfirmPresented = true
         } catch {
             guard taskToken == token else { return }
-            correctedImage = corrected
+            correctedImage = prepared.image
+            autoRotatedDegrees = prepared.degrees
             phase = .ocrFailed
         }
+    }
+
+    /// Runs real orientation detection and physically rotates the image before
+    /// OCR. Detection failure falls back to 0° so the scan never stalls.
+    private func prepareOrientation(_ corrected: SendableCGImage) -> (image: SendableCGImage, degrees: Int) {
+        guard let orientation = try? scanFlow.orientationDetector.detectOrientation(in: corrected.image) else {
+            return (corrected, 0)
+        }
+        let degrees = ((orientation.degrees % 360) + 360) % 360
+        guard degrees != 0, degrees % 90 == 0 else {
+            return (corrected, 0)
+        }
+        guard let rotated = try? CardVisionService().rotate(
+            corrected.image,
+            quarterTurns: degrees / 90
+        ) else {
+            return (corrected, 0)
+        }
+        return (SendableCGImage(rotated), degrees)
     }
 
     private func fittedRect(in size: CGSize) -> CGRect {

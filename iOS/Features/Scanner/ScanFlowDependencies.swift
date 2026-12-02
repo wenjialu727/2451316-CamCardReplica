@@ -54,6 +54,7 @@ struct ScanFlowDependencies {
     let detector: any CardDetecting
     let corrector: any CardCorrecting
     let recognizer: any TextRecognizing
+    let orientationDetector: any OrientationDetecting
     let extractor: CardFieldExtractor
     let repository: any CardRepository
     let imageStore: CardImageStore

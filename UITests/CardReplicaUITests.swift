@@ -515,4 +515,28 @@ final class CardReplicaUITests: XCTestCase {
         app.buttons["exportCloseButton"].tap()
         XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
     }
+
+    // R8.2 — A detected rotation surfaces as the "已自动旋转 90°" marker.
+    @MainActor
+    func testConfirmShowsAutoRotatedMarker() {
+        let app = launch(arguments: [
+            "-uiTestStubImport",
+            "-uiTestDetectedQuad",
+            "-uiTestOrientationRotated",
+        ])
+        reachConfirmation(app)
+
+        let marker = app.staticTexts["autoRotatedMarker"]
+        XCTAssertTrue(marker.waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(marker.label.contains("90"))
+    }
+
+    // R8.2 — Without a rotation signal the marker must not render at all.
+    @MainActor
+    func testConfirmHidesMarkerWithoutRotation() {
+        let app = launch(arguments: ["-uiTestStubImport", "-uiTestDetectedQuad"])
+        reachConfirmation(app)
+
+        XCTAssertFalse(app.staticTexts["autoRotatedMarker"].exists)
+    }
 }
