@@ -13,7 +13,7 @@
 | 名片视觉管线 | 区域检测 → 透视矫正 → OCR 三步，CGImage 双平台 | CardVisionService |
 | OCR 中间态 | 行级原始识别输出（文本/置信度/归一化框），保留供误差分析 | OcrResult |
 | 结构化字段提取 | 将 OCR 行归类为名片字段（含不编造红线、多电话分桶、词典纠错） | CardFieldExtractor |
-| 提取结果 | 结构化字段 + 来源行/置信度 + 未归类行 + 警告 | FieldExtractionResult / ExtractedField |
+| 提取结果 | 结构化字段 + 来源行/置信度 + 未归类行 + 警告 | FieldExtractionResult / ExtractedValue |
 | 人工校验 | 保存前必须经用户确认修正（Human-in-the-Loop） | ScanConfirmViewModel / ScanConfirmView |
 | 待复核字段 | 低置信度或经词典纠错的字段，确认页高亮 | needsReview |
 | 确定性功能 | UI/导航/状态/持久化/编辑/删除/搜索/标签/导出，须 100% 过 T01–T21 | docs/reference-test-suite.md |

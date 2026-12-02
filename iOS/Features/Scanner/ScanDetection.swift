@@ -1,11 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// Detection result handed to the draft screen.
-struct ScanDetectionOutcome {
-    let quad: NormalizedQuad?
-}
-
 @MainActor
 protocol CardDetecting {
     func detectQuad(in image: SendableCGImage) async -> NormalizedQuad?

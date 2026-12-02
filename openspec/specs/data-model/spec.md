@@ -70,8 +70,8 @@ BusinessCard SHALL 遵循 Codable，字段可完整编码与还原；新增 `mob
 - **WHEN** 存在多行
 - **THEN** averageConfidence 等于各行置信度均值
 
-### Requirement: ExtractedField intermediate model
-系统 SHALL 用 ExtractedField（字段键/值/来源行/置信度/needsReview）与 FieldExtractionResult（字段列表/组装 BusinessCard/unmatchedLines/warnings）表示「结构化字段」中间态；两者 SHALL 遵循 Codable 与 Sendable。
+### Requirement: ExtractedValue intermediate model
+系统 SHALL 用 ExtractedValue（字段键/值/来源行/置信度/needsReview）与 FieldExtractionResult（字段列表/组装 BusinessCard/unmatchedLines/warnings）表示「结构化字段」中间态；两者 SHALL 遵循 Codable 与 Sendable。
 
 #### Scenario: Review flags encoded
 - **WHEN** 编码再解码一个 FieldExtractionResult

@@ -22,7 +22,7 @@
 | `docs/UI验收清单.md` | 人工 UI 验收清单 |
 | `docs/验证报告.md` | 真实构建/测试/CLI 验证记录（分项、留待验证项） |
 | `docs/SDD流程说明.md` | OpenSpec 提案→应用→归档工作流与 TRAE 用法 |
-| `openspec/` | OpenSpec 主规格与活动变更（`build-card-holder-skeleton` / `build-capture-and-ocr` / `build-field-extraction-and-confirm` / `build-persistence-and-export`） |
+| `openspec/` | OpenSpec 主规格（11 个 capability）与已归档变更（`changes/archive/`，14 个变更） |
 | `docs/adr/` | 架构决策记录：0001 名片持久化、0002 联系人导出 |
 | `Sources/CardCore/` | 独立核心库：模型、仓库、搜索、校验、Mock、字段提取器、确认流 ViewModel（App 与 swift test 共用同一份源文件） |
 | `Sources/CardVision/` | Vision 管线（区域检测/矫正/OCR，CGImage 双平台） |
@@ -56,9 +56,9 @@ CI 是本机（Windows）无法本地编译 SwiftUI/Vision 时的**日常替代�
 推送 `main`/`master` 后自动触发 `.github/workflows/ci.yml`（macos-15 runner，Xcode 16）：
 
 1. `swift build`：CardCore + CardVision + CardDatasetEvaluator 编译通过
-2. `swift test`：CardCore 全部单元测试
+2. `swift test`：CardCore + CardVision 单元测试（197 个）
 3. `swift run CardDatasetEvaluator`：46 张数据集 Vision 字段级召回/检测率/平均置信度统计，报告上传为 artifact（`vision-evaluation`）
-4. `xcodebuild build` + 模拟器 UI 测试（T01/T02/T12/T13/T17、T21 端到端旅程，CODE_SIGNING_ALLOWED=NO）
+4. `xcodebuild build` + 模拟器 UI 测试（20 个用例覆盖 T01–T20，含 T06b/T20a/T20b，CODE_SIGNING_ALLOWED=NO）
 5. 导出 UI 截图并上传 artifact（`ui-screenshots`）
 
 流水线设计意图：CardVisionService 为 CGImage 输入（Foundation/CoreImage/CoreGraphics/Vision），iOS 与 macOS 共用同一份管线代码，因此 CI 在 macOS 上即可完成本机（Windows）无法做的编译、测试与 OCR 实测（数据集为合成名片，非真机实拍）。相机拍摄已实现并通过模拟器构建，未在物理 iPhone 上验证。
@@ -72,6 +72,24 @@ npx --no-install openspec validate --all --strict
 ```
 
 OpenSpec 固定为 1.13.2，与课程案例一致。
+
+## Capabilities (OpenSpec specs)
+
+The main specs now hold 11 capabilities; every `rebuild-v2-*` change has been archived under `openspec/changes/archive/`.
+
+| Capability | Feature | Summary |
+|---|---|---|
+| `app-shell` | 1 | Native SwiftUI shell rooted at the card holder, no login/network required, deterministic UI-test injection |
+| `card-holder` | 1 | Holder list, empty state, add/delete entry points, deterministic search and tag filtering, manual card entry |
+| `card-capture` | 2 | Camera capture and photo-library import, in-progress/cancel handling, readable errors without partial saves |
+| `card-detection` | 3 | Vision quad detection, perspective correction, manual quad adjustment, four-candidate orientation detection |
+| `ocr` | 4 | On-device Vision OCR (zh-Hans + en-US) with a line-level intermediate `OcrResult` |
+| `data-model` | 1/5/9 | `BusinessCard` schema, field validation, Codable persistence contract, `OcrResult`, `ExtractedValue` |
+| `structured-extraction` | 5 | Deterministic field classification, no fabricated fields, multi-phone slots, provenance and review flags |
+| `confirmation` | 6 | Human-in-the-loop review page: editable fields, provenance, empty-card guard, save |
+| `card-detail` | 7/8 | Detail with all fields, edit and persist, tag add/remove, confirmed delete |
+| `persistence` | 9 | JSON file repository with atomic writes, corruption fallback, image store lifecycle |
+| `export` | 10 | VCF 3.0 export (name, company, title, phones, fax, emails, address) via the system file exporter |
 
 ## 当前状态（2026-11-08，W1–W6 全部完成）
 
@@ -88,7 +106,7 @@ OpenSpec 固定为 1.13.2，与课程案例一致。
 - 已知局限：C29 类 OCR 数字级概率错误（字段级 needsReview 复核兜底，不做算法级修复）；真机验证为空（相机/实拍检测链路未在物理 iPhone 执行）；黑盒基线为静态口径（课程材料 + App Store 页面，非 CamCard 8.65.0 真机实测）；**合成数据集检测率不代表真实拍摄场景**——46 张中 40 张名片铺满画面、无独立边界可检，检测率仅反映 placed 子集（C41–C46），真实拍摄需真机验证。
 - C45 方向判定保留为已知局限（实验已证不可达，不再实施方向判据）：C45 应取 `turns=3`（`rotate(turns:1)` 为顺时针 90°，重建时已顺时针转过 90°）。四条候选判据全部失效——置信度四向同为 Vision 地板 0.30；宽高比 `[1,0,1,0]` 与真值相反（批次 9 实测后回退）；字符数峰值与结构字段命中峰值都落在错误的 180°；`fieldHits` 只统计"结构字段是否产出非空值"、不校验正确性。批次 9.2 另做两轮上采样实验（400/2×、600/3×）：字符数升到 99–106、整体 OCR 召回升至 91.41%，但四向置信度仍为 0.3333/0.3/0.3333/0.3 与 0.3/0.3/0.325/0.3，未分开；3× 还把整图一并放大，致 18 张卡方向翻转、提取后召回跌至 88.66%。两提交已回退（`ced3971`，tree 与 `a8f2425` 同构）。结论：不为单张卡过拟合判据，避免威胁 12 张已全对的旋转卡。
 - 缺陷定位口径：**数据集样本缺陷与识别管线缺陷必须分开定位**。C45 原图曾被误生成为「对角镜像」（transpose：旋转 + 水平翻转），方向投票无法消除镜像，属数据集缺陷；已按水平镜像还原为正向名片后刚性顺时针旋转 90° 重建，原图备份 `docs/evidence/C45-original-transposed.png`，重建脚本 `scripts/repair_c45_dataset_card.py`。
-- 待办：真机相机拍摄与实拍照片检测链路。五个 OpenSpec 变更（四个历史 + `revise-from-peer-review`）已于 2026-11-30 归档，active 变更清零；OpenSpec CLI 严格校验已在本机通过（10 capability / 43 requirement，10 passed / 0 failed，见 `docs/evidence/openspec-reconciliation.md`）。
+- 待办：真机相机拍摄与实拍照片检测链路。九个 `rebuild-v2-*` 变更与五个历史变更均已于 2026-12-02 归档（`openspec/changes/archive/`），active 变更清零；`openspec validate --all --strict` 在本机通过（11 capability / 65 requirement，11 passed / 0 failed）。
 - 参考版本已锁定：CamCard 8.65.0（官方 App Store id349447615）；真机观察只做差异修订，见 `docs/黑盒观察记录.md`。
 
 ## 依据的课程材料

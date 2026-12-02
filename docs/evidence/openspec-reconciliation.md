@@ -58,7 +58,7 @@
 | --- | --- | --- |
 | `app-shell` | 2 | 主干原有 |
 | `card-holder` | 6 | 主干原有 |
-| `data-model` | 8 | 主干 5 + 追加 3（OcrResult intermediate state / Line-level confidence / ExtractedField intermediate model） |
+| `data-model` | 8 | 主干 5 + 追加 3（OcrResult intermediate state / Line-level confidence / ExtractedValue intermediate model） |
 | `card-capture` | 4 | `build-capture-and-ocr` delta |
 | `card-detection` | 3 | `build-capture-and-ocr` delta |
 | `ocr` | 3 | 同上 |
