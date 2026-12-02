@@ -56,7 +56,7 @@
 ├── Sources/CardCore/    ← 共享核心库：BusinessCard / CardFieldValidation / CardSearch / CardRepository / JSONFileCardRepository / CardImageStore / VCardBuilder / 各 ViewModel / CardFieldExtractor / ScanConfirmViewModel / OcrResult
 ├── Sources/CardVision/  ← CardVisionService（CGImage 输入，iOS/macOS 共用）
 ├── Sources/CardDatasetEvaluator/ ← 评估器可执行工具（main.swift）
-├── iOS/                 ← SwiftUI 视图（CardReplicaApp / CardHolderView / CardDetailView / ScanEntryView / ScanConfirmView / ScanResultView / CameraCaptureView / QuadAdjustView）
+├── iOS/                 ← SwiftUI 视图（CardReplicaApp；Features/CardList：CardListView / CardDetailView / ManualCardView / ExportSheet；Features/Search：CardSearchView；Features/Scanner：ScanEntryView / ScanDraftView / CardConfirmView / CameraCaptureView / QuadAdjustView）
 ├── Tests/CardCoreTests/ ← 单元测试（swift test）
 ├── UITests/             ← XCUITest（模拟器）
 ├── dataset/             ← 46 张 PNG + ground_truth.json + cards_spec.json + render_cards.py

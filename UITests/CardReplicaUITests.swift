@@ -6,22 +6,67 @@ final class CardReplicaUITests: XCTestCase {
     private let uiTimeout: TimeInterval = 30
 
     @MainActor
-    private func launch(seeded: Bool = false, arguments: [String] = []) -> XCUIApplication {
+    private func launch(
+        seeded: Bool = false,
+        arguments: [String] = [],
+        environment: [String: String] = [:]
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         if seeded {
             app.launchArguments.append("-uiTestSeededCards")
         }
         app.launchArguments.append(contentsOf: arguments)
+        for (key, value) in environment {
+            app.launchEnvironment[key] = value
+        }
         app.launch()
         return app
     }
 
-    /// Opens the scanner entry from the card list toolbar.
+    /// Resolves the toolbar "add" menu, tolerating identifier/label exposure.
+    @MainActor
+    private func addCardButton(_ app: XCUIApplication) -> XCUIElement {
+        let byID = app.descendants(matching: .any)
+            .matching(identifier: "addCardButton")
+            .firstMatch
+        if byID.exists {
+            return byID
+        }
+        return app.buttons["添加"]
+    }
+
+    /// Opens the toolbar "add" menu (scan + manual entry).
+    @MainActor
+    private func openAddMenu(_ app: XCUIApplication) {
+        let add = addCardButton(app)
+        XCTAssertTrue(add.waitForExistence(timeout: uiTimeout), "missing addCardButton")
+        add.tap()
+    }
+
+    /// Taps a menu item by identifier, falling back to its visible label
+    /// because SwiftUI menus do not always propagate accessibility identifiers.
+    @MainActor
+    private func tapMenuItem(_ app: XCUIApplication, identifier: String, label: String) {
+        for candidate in [app.buttons[label], app.menuItems[label]] {
+            if candidate.waitForExistence(timeout: 10) {
+                candidate.tap()
+                return
+            }
+        }
+        for candidate in [app.buttons[identifier], app.menuItems[identifier]] {
+            if candidate.waitForExistence(timeout: 3) {
+                candidate.tap()
+                return
+            }
+        }
+        XCTFail("missing menu item \(identifier) / \(label)")
+    }
+
+    /// Opens the scanner entry from the toolbar "add" menu.
     @MainActor
     private func openScanEntry(_ app: XCUIApplication) {
-        let scanEntry = app.buttons["scanEntry"]
-        XCTAssertTrue(scanEntry.waitForExistence(timeout: uiTimeout))
-        scanEntry.tap()
+        openAddMenu(app)
+        tapMenuItem(app, identifier: "scanEntry", label: "扫描名片")
         XCTAssertTrue(app.buttons["captureButton"].waitForExistence(timeout: uiTimeout))
     }
 
@@ -52,7 +97,7 @@ final class CardReplicaUITests: XCTestCase {
     func testFirstLaunchShowsEmptyState() {
         let app = launch()
         XCTAssertTrue(app.staticTexts["名片夹为空"].waitForExistence(timeout: uiTimeout))
-        XCTAssertTrue(app.buttons["scanEntry"].waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(addCardButton(app).waitForExistence(timeout: uiTimeout))
         let emptyScan = app.descendants(matching: .any)
             .matching(identifier: "emptyStateScanButton")
             .firstMatch
@@ -392,5 +437,72 @@ final class CardReplicaUITests: XCTestCase {
                 .firstMatch
                 .waitForExistence(timeout: uiTimeout)
         )
+    }
+
+    // T18 — A manually created card survives a full relaunch (persistence).
+    @MainActor
+    func testPersistedCardSurvivesRelaunch() {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("uitest-\(UUID().uuidString)")
+        let environment = ["UITEST_STORE_DIR": directory.path]
+        let arguments = ["-uiTestPersistentStore"]
+
+        let app = launch(arguments: arguments, environment: environment)
+        openAddMenu(app)
+        tapMenuItem(app, identifier: "manualEntryButton", label: "手动输入")
+
+        let name = app.textFields["editorField_name"]
+        XCTAssertTrue(name.waitForExistence(timeout: uiTimeout))
+        name.tap()
+        app.typeText("持久卡")
+        let company = app.textFields["editorField_company"]
+        company.tap()
+        app.typeText("测试公司")
+        app.buttons["editorSaveButton"].tap()
+
+        XCTAssertTrue(
+            app.descendants(matching: .any)
+                .matching(identifier: "cardRow_持久卡")
+                .firstMatch
+                .waitForExistence(timeout: uiTimeout)
+        )
+
+        app.terminate()
+
+        let relaunched = launch(arguments: arguments, environment: environment)
+        XCTAssertTrue(
+            relaunched.descendants(matching: .any)
+                .matching(identifier: "cardRow_持久卡")
+                .firstMatch
+                .waitForExistence(timeout: uiTimeout)
+        )
+        XCTAssertFalse(
+            relaunched.descendants(matching: .any)
+                .matching(identifier: "cardRow_王建国")
+                .firstMatch
+                .exists
+        )
+    }
+
+    // T19 — The export sheet renders the shared VCF text for all cards.
+    @MainActor
+    func testExportProducesVCardText() {
+        let app = launch(seeded: true)
+        app.buttons["exportButton"].tap()
+
+        let count = app.staticTexts["exportCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: uiTimeout))
+        XCTAssertEqual(count.label, "共 3 张")
+
+        let text = app.descendants(matching: .any)
+            .matching(identifier: "exportText")
+            .firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: uiTimeout))
+        XCTAssertTrue(text.label.contains("BEGIN:VCARD"))
+        XCTAssertTrue(text.label.contains("FN:王建国"))
+        XCTAssertTrue(text.label.contains("TEL;TYPE=CELL:+86-138-0000-1234"))
+
+        app.buttons["exportCloseButton"].tap()
+        XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
     }
 }

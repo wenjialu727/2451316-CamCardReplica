@@ -7,6 +7,13 @@ struct CardListView: View {
     let scanFlow: ScanFlowDependencies
     @State private var isScanPresented = false
     @State private var selectedCard: BusinessCard?
+    @State private var activeSheet: ActiveSheet?
+
+    private enum ActiveSheet: String, Identifiable {
+        case manual
+        case export
+        var id: String { rawValue }
+    }
 
     init(model: CardHolderViewModel, scanFlow: ScanFlowDependencies) {
         _model = StateObject(wrappedValue: model)
@@ -27,12 +34,32 @@ struct CardListView: View {
             .navigationTitle("名片夹")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        isScanPresented = true
+                    Menu {
+                        Button {
+                            isScanPresented = true
+                        } label: {
+                            Label("扫描名片", systemImage: "plus.viewfinder")
+                        }
+                        .accessibilityIdentifier("scanEntry")
+
+                        Button {
+                            activeSheet = .manual
+                        } label: {
+                            Label("手动输入", systemImage: "square.and.pencil")
+                        }
+                        .accessibilityIdentifier("manualEntryButton")
                     } label: {
-                        Label("扫描名片", systemImage: "plus.viewfinder")
+                        Label("添加", systemImage: "plus")
                     }
-                    .accessibilityIdentifier("scanEntry")
+                    .accessibilityIdentifier("addCardButton")
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        activeSheet = .export
+                    } label: {
+                        Label("导出", systemImage: "square.and.arrow.up")
+                    }
+                    .accessibilityIdentifier("exportButton")
                 }
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink {
@@ -61,6 +88,25 @@ struct CardListView: View {
                         Task { await model.loadCards() }
                     }
                 )
+            }
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .manual:
+                    NavigationStack {
+                        ManualCardView(
+                            repository: scanFlow.repository,
+                            onSaved: {
+                                activeSheet = nil
+                                Task { await model.loadCards() }
+                            },
+                            onCancel: {
+                                activeSheet = nil
+                            }
+                        )
+                    }
+                case .export:
+                    ExportSheet(cards: model.cards)
+                }
             }
             .onAppear {
                 Task { await model.loadCards() }
