@@ -552,6 +552,22 @@ final class CardReplicaUITests: XCTestCase {
         add(screenshot)
     }
 
+    /// Best-effort keyboard dismissal: tap the navigation bar so the focused
+    /// field resigns, then the Return key if a keyboard is still up. Deliberately
+    /// never asserts that the keyboard is gone — the recording run must keep
+    /// moving even when a field insists on keeping focus.
+    @MainActor
+    private func dismissKeyboard(_ app: XCUIApplication) {
+        guard app.keyboards.count > 0 else { return }
+        app.navigationBars.element(boundBy: 0).tap()
+        if app.keyboards.count > 0 {
+            let returnKey = app.keyboards.buttons["Return"]
+            if returnKey.exists && returnKey.isHittable {
+                returnKey.tap()
+            }
+        }
+    }
+
     // R11 — One continuous, recordable end-to-end walkthrough of the real user
     // path. Skipped in the normal suite; the dedicated CI recording step runs
     // only this case with UI_RECORDING=1 (xcrun simctl io booted recordVideo)
@@ -637,12 +653,51 @@ final class CardReplicaUITests: XCTestCase {
                 .firstMatch
                 .waitForExistence(timeout: uiTimeout)
         )
+        // The tag field left the keyboard up; it swallowed the tap on the
+        // toolbar edit button and that is where the recording run died.
+        dismissKeyboard(app)
+
         app.buttons["detailEditButton"].tap()
         let department = app.textFields["editField_department"]
         XCTAssertTrue(department.waitForExistence(timeout: uiTimeout))
         department.tap()
         app.typeText("R&D")
-        app.buttons["editSaveButton"].tap()
+        dismissKeyboard(app)
+
+        // Tap save only once it is really hittable (poll ~2 s, 0.2 s apart).
+        let editSave = app.buttons["editSaveButton"]
+        var saveIsTappable = false
+        for _ in 0..<10 {
+            if editSave.exists && editSave.isHittable {
+                saveIsTappable = true
+                break
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        if saveIsTappable {
+            editSave.tap()
+        } else {
+            XCTFail("editSaveButton never became hittable")
+        }
+
+        // Leaving the edit screen is the real success signal: the toolbar edit
+        // and delete buttons only exist in read-only mode.
+        let editExited = app.buttons["detailEditButton"]
+        if !editExited.waitForExistence(timeout: 3) {
+            for _ in 0..<2 {
+                if editSave.exists {
+                    editSave.tap()
+                }
+                if editExited.waitForExistence(timeout: 3) {
+                    break
+                }
+            }
+        }
+        XCTAssertTrue(
+            editExited.waitForExistence(timeout: uiTimeout),
+            "edit screen did not close after saving"
+        )
+
         let departmentValue = app.staticTexts["detailField_department"]
         XCTAssertTrue(departmentValue.waitForExistence(timeout: uiTimeout))
         XCTAssertEqual(departmentValue.label, "R&D")
@@ -650,6 +705,7 @@ final class CardReplicaUITests: XCTestCase {
         sleep(1)
 
         // Step 07 — back to list → search: Sarah no hit, 王 hit, tag chip 客户 filters.
+        dismissKeyboard(app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
         app.buttons["searchEntry"].tap()
@@ -658,6 +714,7 @@ final class CardReplicaUITests: XCTestCase {
         searchField.tap()
         searchField.typeText("Sarah")
         XCTAssertTrue(app.staticTexts["searchEmpty"].waitForExistence(timeout: uiTimeout))
+        dismissKeyboard(app)
         app.buttons["clearSearchButton"].tap()
         searchField.tap()
         searchField.typeText("王")
@@ -669,11 +726,16 @@ final class CardReplicaUITests: XCTestCase {
         )
         let chip = app.buttons["tagChip_客户"]
         XCTAssertTrue(chip.waitForExistence(timeout: uiTimeout))
+        if !chip.isHittable {
+            dismissKeyboard(app)
+        }
+        XCTAssertTrue(chip.isHittable, "tag chip is not hittable")
         chip.tap()
         attach("step-07-search", app)
         sleep(1)
 
         // Step 08 — export sheet renders the VCard text for the single card.
+        dismissKeyboard(app)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["名片夹"].waitForExistence(timeout: uiTimeout))
         app.buttons["exportButton"].tap()
